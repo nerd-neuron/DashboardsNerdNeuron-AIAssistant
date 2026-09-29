@@ -1,0 +1,114 @@
+# @momentumworld/assistant-react
+
+The Country Club **assistant**: one continuous conversation per person, always open beside
+the page. It knows the person's plan, keeps their tasks and Ada's, asks with options instead
+of open questions, waits for a yes before anything leaves, and moves between events only
+when the person agrees.
+
+It is the front end of an Agent Mode agent in **assistant mode** (`Agent.mode = "assistant"`
+in the backend). The backend owns the rules; this library draws them.
+
+## Assistant, not agent
+
+`@momentumworld/agent-react` is the chat widget other dashboards use: many conversations, a
+list, sharing, mentions. This library is the other design, on the same backend core (the wiki,
+the plan, the tools):
+
+- **One conversation, never a new one.** No list, no "new chat", no sharing, no mentions.
+  Everything said goes to the same thread, which keeps the whole context (the backend folds
+  old history into a rolling summary).
+- **Never closed.** The pane has no close, hide or minimise control. The host places it; on a
+  phone the host switches between the page and the assistant with `AssistantMobileSwitch`.
+- **Person first, events inside.** The page says which event is on screen
+  (`page_context.focus`); the assistant works on that one, and asks with a card before it
+  moves to another.
+
+## Install
+
+```bash
+pnpm add @momentumworld/assistant-react @momentumworld/ui-react
+```
+
+The classes ship inside the built JavaScript, so point Tailwind at it next to the kit's:
+
+```css
+@import "tailwindcss";
+@import "@momentumworld/ui-react/styles.css";
+@source "../node_modules/@momentumworld/ui-react/dist";
+@source "../node_modules/@momentumworld/assistant-react/dist";
+```
+
+Any file that imports the library needs `"use client"`.
+
+## Use
+
+```tsx
+"use client";
+
+import { AssistantPane, AssistantProvider, useAssistant } from "@momentumworld/assistant-react";
+
+const config = {
+  clientId: process.env.NEXT_PUBLIC_AGENT_CLIENT_ID_ADA!,
+  apiBaseUrl: "https://api.country.club",
+  getAccessToken: () => readToken(),
+  // Read on every message: where the person is. `focus` is the event on screen.
+  getPageContext: () => ({ page: "Brief", focus: { type: "event", id: eventId, title } }),
+  getFocusEventId: () => eventId,
+  instructions: "How this page works…", // the page's guide, below the platform's rules
+  persona: { name: "Ada", tagline: "Your event assistant", videoUrl: "/ada.mp4", posterUrl: "/ada.jpg" },
+  opening: () => ({ message: "Hi, I'm Ada…", replies: [{ label: "Yes, that's me", message: "Yes, that's me." }] }),
+  onFocusSwitch: async ({ id }) => router.push(`/events/${id}`), // resolve once the page is there
+  onDataChanged: () => refetch(), // a write ran, or the plan or tasks changed
+  describeTool: (name) => labels[name],
+};
+
+export function Shell({ children }) {
+  return (
+    <AssistantProvider config={config}>
+      <main>{children}</main>
+      <aside className="w-96">
+        <AssistantPane />
+      </aside>
+    </AssistantProvider>
+  );
+}
+
+// Anywhere inside the provider — a page's "Ask Ada" button:
+function AskAda({ text }: { text: string }) {
+  const { compose } = useAssistant();
+  return <button onClick={() => compose(text)}>Ask Ada</button>;
+}
+```
+
+`variant="stage"` draws the same pane full screen, the conversation centred and the portrait
+larger: how a first visit opens. It is the same element, so moving from the stage to the dock
+reloads nothing.
+
+## What it draws
+
+| From the backend | Drawn as |
+|---|---|
+| assistant text | a bubble, markdown |
+| tool calls | activity chips (`describeTool` names them) |
+| `questions` (`ask_user_question`) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
+| pending approvals (write tools) | an approval card above the composer: Approve / Not now |
+| `focus_switch` (`propose_event_switch`) | "You're on A — this is about B." Open B / Stay on A |
+| `table` | a short table (10 rows, then "+N more") |
+| `document` | a file card with its download |
+| `tasks` (`update_tasks`) | the turn's checklist |
+| `tasks_changed`, `plan_changed` | a refresh of the Tasks pill and `onDataChanged` |
+| a line from the schedule | a quiet note: "Ada picked up: …" |
+
+The **Tasks pill** above the composer opens `AssistantTasksPanel`: "For you" (the person can tick
+their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles.
+
+## Endpoints
+
+All under `/agent-mode/`, with `?client_id=` and `Authorization: Bearer <token>`:
+
+- `GET assistant/conversation/` — the one conversation (created on first use), paged.
+- `POST assistant/resume/` — the status line after an absence (does nothing otherwise).
+- `POST chat/stream/` — send (SSE), `POST approvals/<id>/resolve/stream/` — decide (SSE),
+  `POST conversations/<id>/resume/stream/` — finish a turn a reload cut off (SSE).
+- `GET assistant/tasks/?event=`, `POST assistant/tasks/<id>/complete/`, `GET assistant/plan/?event=`.
+- `ws/agent-mode/conversations/<id>/` — turns the schedule ran arrive live.

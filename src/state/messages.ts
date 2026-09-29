@@ -1,0 +1,125 @@
+import type { AssistantMessage, PendingApproval } from "../types";
+
+/**
+ * The conversation on screen, as one pure reducer: server messages merged by id (the same
+ * message can arrive from the stream, the socket and a refetch), kept in `seq` order, plus
+ * the text of the answer being streamed and the approvals waiting on the person.
+ */
+export interface MessagesState {
+  messages: AssistantMessage[];
+  /** Text of the assistant reply being streamed, before its message is final. */
+  streaming: string;
+  approvals: PendingApproval[];
+  hasMore: boolean;
+  oldestSeq: number | null;
+}
+
+export const initialMessages: MessagesState = {
+  messages: [],
+  streaming: "",
+  approvals: [],
+  hasMore: false,
+  oldestSeq: null,
+};
+
+export type MessagesAction =
+  | { type: "loaded"; messages: AssistantMessage[]; hasMore: boolean; oldestSeq: number | null; approvals: PendingApproval[] }
+  | { type: "older"; messages: AssistantMessage[]; hasMore: boolean; oldestSeq: number | null }
+  | { type: "upsert"; messages: AssistantMessage[] }
+  | { type: "optimistic"; message: AssistantMessage }
+  | { type: "confirm"; clientKey: string; message: AssistantMessage }
+  | { type: "failed"; clientKey: string }
+  | { type: "delta"; text: string }
+  | { type: "stream_end" }
+  | { type: "approvals"; approvals: PendingApproval[] }
+  | { type: "approval_resolved"; id: string }
+  | { type: "deleted"; id: string };
+
+function order(a: AssistantMessage, b: AssistantMessage): number {
+  const seqA = a.seq ?? Number.MAX_SAFE_INTEGER;
+  const seqB = b.seq ?? Number.MAX_SAFE_INTEGER;
+  if (seqA !== seqB) return seqA - seqB;
+  return a.created_at.localeCompare(b.created_at);
+}
+
+/** Merge server messages in: by id, newest copy wins, optimistic bubbles kept until confirmed. */
+export function merge(current: AssistantMessage[], incoming: AssistantMessage[]): AssistantMessage[] {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) {
+    if (!message?.id) continue;
+    byId.set(message.id, { ...byId.get(message.id), ...message });
+  }
+  return [...byId.values()].sort(order);
+}
+
+export function messagesReducer(state: MessagesState, action: MessagesAction): MessagesState {
+  switch (action.type) {
+    case "loaded":
+      return {
+        ...state,
+        messages: merge(
+          state.messages.filter((message) => message.client_key),
+          action.messages,
+        ),
+        hasMore: action.hasMore,
+        oldestSeq: action.oldestSeq,
+        approvals: action.approvals,
+      };
+    case "older":
+      return {
+        ...state,
+        messages: merge(state.messages, action.messages),
+        hasMore: action.hasMore,
+        oldestSeq: action.oldestSeq,
+      };
+    case "upsert":
+      return { ...state, messages: merge(state.messages, action.messages) };
+    case "optimistic":
+      return { ...state, messages: [...state.messages, action.message] };
+    case "confirm":
+      return {
+        ...state,
+        messages: merge(
+          state.messages.filter((message) => message.client_key !== action.clientKey),
+          [action.message],
+        ),
+      };
+    case "failed":
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.client_key === action.clientKey ? { ...message, failed: true } : message,
+        ),
+      };
+    case "delta":
+      return { ...state, streaming: state.streaming + action.text };
+    case "stream_end":
+      return { ...state, streaming: "" };
+    case "approvals":
+      return { ...state, approvals: action.approvals };
+    case "approval_resolved":
+      return { ...state, approvals: state.approvals.filter((approval) => approval.id !== action.id) };
+    case "deleted":
+      return { ...state, messages: state.messages.filter((message) => message.id !== action.id) };
+    default:
+      return state;
+  }
+}
+
+/** The system's own lines: turns the schedule ran, shown as a quiet note rather than a person. */
+export function isSystemLine(message: AssistantMessage): boolean {
+  return message.role === "user" && message.sender?.source === "system";
+}
+
+/** Question cards not yet answered, newest first — the one the composer answers. */
+export function openQuestionMessage(messages: AssistantMessage[]): AssistantMessage | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role === "user" && !isSystemLine(message)) return null;
+    const block = message.blocks?.find((item) => item.type === "questions") as
+      | { type: "questions"; answers?: unknown }
+      | undefined;
+    if (block && !block.answers) return message;
+  }
+  return null;
+}

@@ -1,0 +1,137 @@
+"use client";
+
+import { Button, ChatInput, Tooltip, TooltipPopup, TooltipTrigger } from "@momentumworld/ui-react";
+import { MicIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { useAssistant } from "../context";
+import { useDictation } from "../hooks/use-dictation";
+import { TasksPill } from "./tasks-pill";
+
+/**
+ * Where the person talks. Attach, an auto-growing text box, dictation where the browser has
+ * it, and send — plus the Tasks pill above it. There is no "new chat" and there never will
+ * be: every word goes to the one conversation, which keeps the whole context.
+ */
+export function Composer({ centered = false }: { centered?: boolean }) {
+  const assistant = useAssistant();
+  const { config, draft, setDraft, busy, focusSignal } = assistant;
+  const [files, setFiles] = useState<File[]>([]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const before = useRef("");
+  const dictation = useDictation((heard) => setDraft(`${before.current}${before.current ? " " : ""}${heard}`));
+
+  useEffect(() => {
+    if (focusSignal > 0) inputRef.current?.focus();
+  }, [focusSignal]);
+
+  const submit = (text: string) => {
+    if (busy) return;
+    const outgoing = files;
+    setDraft("");
+    setFiles([]);
+    void assistant.send(text, { files: outgoing });
+  };
+
+  const name = config.persona?.name ?? "Ada";
+  const attachments = config.attachments !== false;
+  const canDictate = config.dictation !== false && dictation.supported;
+
+  return (
+    <div
+      className={centered ? "relative z-20 mx-auto w-full max-w-[42rem] px-4 pb-4 sm:px-6" : "relative z-20 px-3 pb-3"}
+      data-slot="assistant-composer"
+    >
+      <div className="mb-2 flex justify-center">
+        <TasksPill />
+      </div>
+      <ChatInput
+        className="bg-transparent p-0"
+        disabled={busy}
+        endAdornment={
+          canDictate ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label={dictation.listening ? "Stop dictation" : "Dictate"}
+                    aria-pressed={dictation.listening}
+                    onClick={() => {
+                      if (dictation.listening) {
+                        dictation.stop();
+                      } else {
+                        before.current = draft;
+                        dictation.start();
+                      }
+                    }}
+                    size="icon-sm"
+                    type="button"
+                    variant="ghost"
+                  />
+                }
+              >
+                {dictation.listening ? <SquareIcon /> : <MicIcon />}
+              </TooltipTrigger>
+              <TooltipPopup>{dictation.listening ? "Stop" : "Dictate"}</TooltipPopup>
+            </Tooltip>
+          ) : null
+        }
+        header={
+          files.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {files.map((file) => (
+                <span
+                  className="inline-flex max-w-56 items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs"
+                  key={`${file.name}-${file.size}`}
+                >
+                  <span className="truncate">{file.name}</span>
+                  <button
+                    aria-label={`Remove ${file.name}`}
+                    className="cursor-pointer rounded-full text-muted-foreground hover:text-foreground"
+                    onClick={() => setFiles(files.filter((item) => item !== file))}
+                    type="button"
+                  >
+                    <XIcon aria-hidden className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null
+        }
+        inputRef={inputRef}
+        onSubmit={submit}
+        onValueChange={setDraft}
+        placeholder={`Message ${name}…`}
+        startAdornment={
+          attachments ? (
+            <>
+              <input
+                aria-hidden
+                className="hidden"
+                multiple
+                onChange={(event) => {
+                  setFiles([...files, ...Array.from(event.target.files ?? [])]);
+                  event.target.value = "";
+                }}
+                ref={fileRef}
+                tabIndex={-1}
+                type="file"
+              />
+              <Button
+                aria-label="Attach a file"
+                onClick={() => fileRef.current?.click()}
+                size="icon-sm"
+                type="button"
+                variant="ghost"
+              >
+                <PaperclipIcon />
+              </Button>
+            </>
+          ) : null
+        }
+        value={draft}
+      />
+    </div>
+  );
+}

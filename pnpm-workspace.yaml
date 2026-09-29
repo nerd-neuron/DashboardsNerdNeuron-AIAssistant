@@ -1,0 +1,7 @@
+allowBuilds:
+  # esbuild compiles its native binary in a postinstall; tsup cannot build without it.
+  esbuild: true
+minimumReleaseAgeExclude:
+  # First-party packages we publish ourselves — exempt from the release-age gate.
+  - '@momentumworld/ui-react'
+  - '@momentumworld/assistant-react'

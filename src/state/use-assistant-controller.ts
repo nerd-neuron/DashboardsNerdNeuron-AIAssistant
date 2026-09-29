@@ -1,0 +1,345 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { AssistantApi, AssistantApiError, type SendExtras } from "../api/client";
+import { AssistantRealtime } from "../api/realtime";
+import type {
+  AssistantConfig,
+  AssistantMessage,
+  QuestionAnswers,
+  RealtimeEvent,
+  StreamEvent,
+  TasksPayload,
+} from "../types";
+import { initialMessages, messagesReducer } from "./messages";
+
+export interface AssistantController {
+  ready: boolean;
+  busy: boolean;
+  /** The conversation could not be loaded: show that, and `retry`, rather than a first-visit greeting. */
+  loadFailed: boolean;
+  retry: () => void;
+  error: string | null;
+  messages: AssistantMessage[];
+  streaming: string;
+  approvals: ReturnType<typeof messagesReducer>["approvals"];
+  hasMore: boolean;
+  tasks: TasksPayload | null;
+  draft: string;
+  setDraft: (text: string) => void;
+  focusSignal: number;
+  send: (text: string, extras?: Omit<SendExtras, "idempotencyKey">) => Promise<void>;
+  answer: (message: AssistantMessage, requestId: string, answers: QuestionAnswers, text: string) => Promise<void>;
+  resolveApproval: (callId: string, approve: boolean) => Promise<void>;
+  loadOlder: () => Promise<void>;
+  refreshTasks: () => Promise<void>;
+  completeTask: (taskId: string) => Promise<void>;
+  compose: (text: string) => void;
+  focusComposer: () => void;
+  dismissError: () => void;
+}
+
+const BLOCKS_THAT_CHANGE_DATA = new Set(["tasks_changed", "plan_changed"]);
+
+function newKey(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Everything the assistant does, as one hook: the ONE conversation (loaded, then kept live by
+ * the stream and the socket), sending, approvals, the Tasks the person sees, and the composer's
+ * draft so a page can put words in it ("Ask Ada"). There is no conversation id in the API of
+ * this hook on purpose — an assistant has one, and the server decides which.
+ */
+export function useAssistantController(config: AssistantConfig): AssistantController {
+  const configRef = useRef(config);
+  configRef.current = config;
+  // One client per agent and backend; every other setting is read through the ref at call time.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rebuilt only when the agent or backend changes
+  const api = useMemo(() => new AssistantApi(() => configRef.current), [config.clientId, config.apiBaseUrl]);
+
+  const [state, dispatch] = useReducer(messagesReducer, initialMessages);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // Read synchronously by send and resolveApproval: a callback drawn in an earlier render (the
+  // switch card, after its wait) must still see a turn that started since.
+  const busyRef = useRef(false);
+  const markBusy = useCallback((next: boolean) => {
+    busyRef.current = next;
+    setBusy(next);
+  }, []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [bootNonce, setBootNonce] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<TasksPayload | null>(null);
+  const [draft, setDraft] = useState("");
+  const [focusSignal, setFocusSignal] = useState(0);
+  const conversationId = useRef<string | null>(null);
+  const oldestSeq = useRef<number | null>(null);
+
+  // Only the latest answer counts: a switch between dinners asks twice, and the first can land last.
+  const tasksAsked = useRef(0);
+  const refreshTasks = useCallback(async () => {
+    const mine = ++tasksAsked.current;
+    try {
+      const answer = await api.tasks(configRef.current.getFocusEventId?.() ?? null);
+      if (mine === tasksAsked.current) setTasks(answer);
+    } catch {
+      // The pill keeps its last count; tasks are a view, never a blocker.
+    }
+  }, [api]);
+
+  // What waits for the person's yes, read back from the server — after a turn nobody typed (it
+  // arrives over the socket, which carries messages, not approvals) and after a refused send.
+  const refreshApprovals = useCallback(async () => {
+    try {
+      const payload = await api.conversation(undefined, 1);
+      dispatch({ type: "approvals", approvals: payload.pending_approvals ?? [] });
+    } catch {
+      // The next load catches up.
+    }
+  }, [api]);
+
+  const noticeChanges = useCallback(
+    (message: AssistantMessage) => {
+      const kinds = new Set((message.blocks ?? []).map((block) => block.type));
+      if ([...kinds].some((kind) => BLOCKS_THAT_CHANGE_DATA.has(kind))) {
+        void refreshTasks();
+        configRef.current.onDataChanged?.(kinds.has("plan_changed") ? "plan" : "tasks");
+      }
+    },
+    [refreshTasks],
+  );
+
+  const onStream = useCallback(
+    (clientKey: string | null) => (event: StreamEvent) => {
+      switch (event.type) {
+        case "conversation":
+          conversationId.current = event.conversation_id;
+          break;
+        case "user_message":
+          if (clientKey) dispatch({ type: "confirm", clientKey, message: event.message });
+          else dispatch({ type: "upsert", messages: [event.message] });
+          break;
+        case "text_delta":
+          dispatch({ type: "delta", text: event.delta });
+          break;
+        case "assistant_message":
+          dispatch({ type: "stream_end" });
+          dispatch({ type: "upsert", messages: [event.message] });
+          break;
+        case "tool_result":
+          dispatch({ type: "upsert", messages: [event.message] });
+          noticeChanges(event.message);
+          break;
+        case "pending_approvals":
+          dispatch({ type: "approvals", approvals: event.approvals });
+          break;
+        case "error":
+          setError(event.message);
+          if (clientKey) dispatch({ type: "failed", clientKey });
+          void refreshApprovals();
+          break;
+        case "done":
+          dispatch({ type: "stream_end" });
+          dispatch({ type: "approvals", approvals: event.pending_approvals ?? [] });
+          break;
+      }
+    },
+    [noticeChanges, refreshApprovals],
+  );
+
+  const loadConversation = useCallback(async () => {
+    const payload = await api.conversation();
+    conversationId.current = payload.conversation_id;
+    oldestSeq.current = payload.oldest_seq ?? null;
+    dispatch({
+      type: "loaded",
+      messages: payload.messages ?? [],
+      hasMore: Boolean(payload.has_more),
+      oldestSeq: payload.oldest_seq ?? null,
+      approvals: payload.pending_approvals ?? [],
+    });
+    return payload;
+  }, [api]);
+
+  // Boot: the conversation, a turn a reload cut off, then the status line after an absence.
+  useEffect(() => {
+    let cancelled = false;
+    let realtime: AssistantRealtime | null = null;
+    (async () => {
+      try {
+        const payload = await loadConversation();
+        if (cancelled) return;
+        setLoadFailed(false);
+        setReady(true);
+        void refreshTasks();
+        realtime = new AssistantRealtime(api, payload.conversation_id, (event) => onRealtime(event), payload.conversation?.last_seq ?? 0);
+        void realtime.connect();
+        if (payload.resumable) {
+          markBusy(true);
+          try {
+            await api.resumeTurn(payload.conversation_id, onStream(null));
+          } finally {
+            markBusy(false);
+          }
+        } else {
+          markBusy(true);
+          try {
+            const resumed = await api.resume();
+            if (resumed?.ran && !cancelled) await loadConversation();
+          } catch {
+            // No status line this time — the conversation is still there.
+          } finally {
+            markBusy(false);
+          }
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setError(caught instanceof Error ? caught.message : "The assistant could not be reached.");
+          setLoadFailed(true);
+          setReady(true);
+        }
+      }
+    })();
+
+    function onRealtime(event: RealtimeEvent) {
+      if (event.type === "message" || event.type === "message_edited") {
+        const message = (event as { message: AssistantMessage }).message;
+        dispatch({ type: "upsert", messages: [message] });
+        noticeChanges(message);
+        if (message.role === "assistant" && message.tool_calls?.length && !busyRef.current) void refreshApprovals();
+      } else if (event.type === "sync") {
+        dispatch({ type: "upsert", messages: (event as { messages: AssistantMessage[] }).messages ?? [] });
+      } else if (event.type === "message_deleted") {
+        dispatch({ type: "deleted", id: String((event as { message_id: string }).message_id) });
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      realtime?.close();
+    };
+  }, [api, bootNonce, loadConversation, markBusy, noticeChanges, onStream, refreshApprovals, refreshTasks]);
+
+  const send = useCallback<AssistantController["send"]>(
+    async (text, extras = {}) => {
+      const content = text.trim();
+      if ((!content && !extras.files?.length) || busyRef.current) return;
+      markBusy(true);
+      setError(null);
+      const clientKey = newKey();
+      dispatch({
+        type: "optimistic",
+        message: {
+          id: `local-${clientKey}`,
+          client_key: clientKey,
+          role: "user",
+          content,
+          created_at: new Date().toISOString(),
+          seq: null,
+        },
+      });
+      try {
+        await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey));
+      } catch (caught) {
+        dispatch({ type: "failed", clientKey });
+        setError(caught instanceof AssistantApiError ? caught.message : "The message did not go through.");
+        // Refused because a write waits for a yes the page never drew: draw it now.
+        void refreshApprovals();
+      } finally {
+        dispatch({ type: "stream_end" });
+        markBusy(false);
+      }
+    },
+    [api, markBusy, onStream, refreshApprovals],
+  );
+
+  const answer = useCallback<AssistantController["answer"]>(
+    (message, requestId, answers, text) => send(text, { answers: { messageId: message.id, requestId, answers } }),
+    [send],
+  );
+
+  const resolveApproval = useCallback(
+    async (callId: string, approve: boolean) => {
+      if (busyRef.current) return;
+      markBusy(true);
+      setError(null);
+      // Off the list at once; the stream then sets the server's own list, which may already
+      // hold the next write the continued turn proposed — so nothing here may overwrite it.
+      dispatch({ type: "approval_resolved", id: callId });
+      try {
+        await api.resolveApproval(callId, approve, onStream(null));
+        if (approve) configRef.current.onDataChanged?.("write");
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "That did not go through.");
+        // It may still be waiting on the server: read the list back rather than lose the card.
+        void loadConversation().catch(() => undefined);
+      } finally {
+        markBusy(false);
+      }
+    },
+    [api, loadConversation, markBusy, onStream],
+  );
+
+  const loadOlder = useCallback(async () => {
+    if (!state.hasMore || oldestSeq.current == null) return;
+    const payload = await api.conversation(oldestSeq.current);
+    oldestSeq.current = payload.oldest_seq ?? null;
+    dispatch({
+      type: "older",
+      messages: payload.messages ?? [],
+      hasMore: Boolean(payload.has_more),
+      oldestSeq: payload.oldest_seq ?? null,
+    });
+  }, [api, state.hasMore]);
+
+  const completeTask = useCallback(
+    async (taskId: string) => {
+      await api.completeTask(taskId);
+      await refreshTasks();
+      configRef.current.onDataChanged?.("tasks");
+    },
+    [api, refreshTasks],
+  );
+
+  const compose = useCallback((text: string) => {
+    setDraft(text);
+    setFocusSignal((value) => value + 1);
+  }, []);
+
+  const focusComposer = useCallback(() => setFocusSignal((value) => value + 1), []);
+
+  return {
+    ready,
+    busy,
+    loadFailed,
+    retry: () => {
+      setError(null);
+      setLoadFailed(false);
+      setReady(false);
+      setBootNonce((value) => value + 1);
+    },
+    error,
+    messages: state.messages,
+    streaming: state.streaming,
+    approvals: state.approvals,
+    hasMore: state.hasMore,
+    tasks,
+    draft,
+    setDraft,
+    focusSignal,
+    send,
+    answer,
+    resolveApproval,
+    loadOlder,
+    refreshTasks,
+    completeTask,
+    compose,
+    focusComposer,
+    dismissError: () => setError(null),
+  };
+}
