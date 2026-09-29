@@ -111,6 +111,20 @@ export function isSystemLine(message: AssistantMessage): boolean {
   return message.role === "user" && message.sender?.source === "system";
 }
 
+/**
+ * The person's own last message, when nothing answered it — a turn that failed, or never ran.
+ * Lines from the schedule are skipped; anything the assistant said after it means it was answered.
+ * Returns its index, or -1.
+ */
+export function unansweredIndex(messages: AssistantMessage[]): number {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.deleted || isSystemLine(message)) continue;
+    return message.role === "user" && !message.client_key ? index : -1;
+  }
+  return -1;
+}
+
 /** Question cards not yet answered, newest first — the one the composer answers. */
 export function openQuestionMessage(messages: AssistantMessage[]): AssistantMessage | null {
   for (let index = messages.length - 1; index >= 0; index -= 1) {

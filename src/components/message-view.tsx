@@ -35,10 +35,13 @@ function systemTitle(content: string): string | null {
 export function MessageView({
   message,
   settled,
+  unanswered = false,
 }: {
   message: AssistantMessage;
   /** Something the person said came after this message (its cards are answered). */
   settled: boolean;
+  /** The person's last message, and nothing answered it: offer to ask again. */
+  unanswered?: boolean;
 }) {
   const assistant = useAssistant();
   const { config } = assistant;
@@ -46,8 +49,11 @@ export function MessageView({
   if (message.deleted) return null;
 
   if (isSystemLine(message)) {
-    // The status line's own trigger says nothing worth reading; a scheduled task does.
-    if (/came back to Country Club/.test(message.content)) return null;
+    // Coming back, and picking up a message that went unanswered, say nothing worth reading;
+    // a scheduled task coming due does.
+    const reason = message.sender?.reason;
+    if (reason === "resume" || reason === "unanswered") return null;
+    if (/came back to Country Club|never got an answer/.test(message.content)) return null;
     const title = systemTitle(message.content);
     return (
       <div className="flex items-center justify-center gap-1.5 py-1 text-muted-foreground text-xs" data-slot="assistant-system-line">
@@ -71,6 +77,17 @@ export function MessageView({
           >
             Not sent — try again
           </button>
+        ) : unanswered ? (
+          <p className="flex items-center gap-2 text-muted-foreground text-xs" data-slot="assistant-unanswered">
+            No answer yet.
+            <button
+              className="cursor-pointer font-medium text-foreground underline-offset-2 hover:underline"
+              onClick={() => void assistant.send(message.content)}
+              type="button"
+            >
+              Ask again
+            </button>
+          </p>
         ) : null}
       </ChatMessage>
     );

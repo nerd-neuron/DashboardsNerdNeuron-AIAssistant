@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialMessages, isSystemLine, merge, messagesReducer, openQuestionMessage } from "../src/state/messages";
+import { initialMessages, isSystemLine, merge, messagesReducer, openQuestionMessage, unansweredIndex } from "../src/state/messages";
 import type { AssistantMessage } from "../src/types";
 
 const message = (id: string, seq: number | null, extra: Partial<AssistantMessage> = {}): AssistantMessage => ({
@@ -52,5 +52,15 @@ describe("messages", () => {
     state = messagesReducer(state, { type: "approvals", approvals: [approval("c")] });
     state = messagesReducer(state, { type: "approval_resolved", id: "a" });
     expect(state.approvals.map((item) => item.id)).toEqual(["c"]);
+  });
+
+  it("finds the person's last message when nothing answered it — and only then", () => {
+    const person = (id: string, seq: number) => message(id, seq, { role: "user", sender: { id: "u", name: "Amir" } });
+    const schedule = message("s", 3, { role: "user", sender: { id: "system:", name: "Ada's schedule", source: "system" } });
+    expect(unansweredIndex([person("a", 1)])).toBe(0);
+    expect(unansweredIndex([person("a", 1), schedule])).toBe(0);
+    expect(unansweredIndex([person("a", 1), message("b", 2)])).toBe(-1);
+    expect(unansweredIndex([{ ...person("a", 1), client_key: "k" }])).toBe(-1);
+    expect(unansweredIndex([])).toBe(-1);
   });
 });

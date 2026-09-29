@@ -19,6 +19,6 @@ export { AssistantTasksPanel } from "./components/tasks-panel";
 export { TasksPill } from "./components/tasks-pill";
 export { AssistantProvider, useAssistant, useOptionalAssistant } from "./context";
 export { useDictation } from "./hooks/use-dictation";
-export { isSystemLine, merge, messagesReducer, openQuestionMessage } from "./state/messages";
+export { isSystemLine, merge, messagesReducer, openQuestionMessage, unansweredIndex } from "./state/messages";
 export { type AssistantController, useAssistantController } from "./state/use-assistant-controller";
 export type * from "./types";

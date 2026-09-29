@@ -4,7 +4,7 @@ import { ChatMessage, ChatMessageBubble, ChatMessages, ChatTypingIndicator, Mark
 import { Fragment, useMemo } from "react";
 
 import { useAssistant } from "../context";
-import { isSystemLine } from "../state/messages";
+import { isSystemLine, unansweredIndex } from "../state/messages";
 import type { AssistantMessage } from "../types";
 import { AssistantOpeningView } from "./opening";
 import { MessageView } from "./message-view";
@@ -37,6 +37,8 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   const settled = useMemo(() => settledFlags(messages), [messages]);
   // Not loaded is not empty: a returning person must never be greeted as somebody new.
   const empty = ready && !loadFailed && messages.length === 0 && !streaming;
+  // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
+  const unanswered = ready && !busy && !streaming ? unansweredIndex(messages) : -1;
 
   return (
     <ChatMessages
@@ -67,7 +69,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
                 </span>
               </div>
             ) : null}
-            <MessageView message={message} settled={settled[index]} />
+            <MessageView message={message} settled={settled[index]} unanswered={index === unanswered} />
           </Fragment>
         );
       })}

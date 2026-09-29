@@ -10,6 +10,8 @@ export interface AssistantSender {
   name: string;
   avatar_url?: string | null;
   source?: string;
+  /** On a line from the schedule: why it spoke — `resume`, `unanswered`, `scheduled_task`… */
+  reason?: string;
 }
 
 export interface AssistantAttachment {
