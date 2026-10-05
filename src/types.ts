@@ -129,8 +129,15 @@ export interface AssistantMessage {
   event_id?: string;
   attachments?: AssistantAttachment[];
   deleted?: boolean;
+  /** The key the sender's client sent it with (the server echoes it on the sender's own messages). */
+  idempotency_key?: string;
   /** Client-only: an optimistic bubble not yet confirmed by the server. */
   client_key?: string;
+  /**
+   * Client-only: the React key the message is drawn under. A confirmed message keeps the key of
+   * the optimistic bubble it replaced, so the bubble is never unmounted and redrawn.
+   */
+  render_key?: string;
   failed?: boolean;
 }
 

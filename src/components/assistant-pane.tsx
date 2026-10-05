@@ -4,6 +4,7 @@ import { ChatStage, cn } from "@momentumworld/ui-react";
 import { XIcon } from "lucide-react";
 
 import { useAssistant } from "../context";
+import { AssistantMotionStyles } from "../motion";
 import { ApprovalCard } from "./blocks/approval-card";
 import { humanToolName } from "./message-view";
 import { AssistantHeader } from "./assistant-header";
@@ -38,6 +39,7 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
       data-variant={variant}
       role="region"
     >
+      <AssistantMotionStyles />
       <AssistantHeader size={stage ? "lg" : "default"} />
       <MessageList centered={stage} />
       {error || assistant.loadFailed ? (
@@ -46,6 +48,7 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
             "relative z-20 mx-3 mb-2 flex items-start gap-2 rounded-xl border border-destructive/24 bg-destructive/8 px-3 py-2 text-destructive-foreground text-sm",
             stage && "mx-auto w-full max-w-[42rem]",
           )}
+          data-ada-enter="quiet"
           role="alert"
         >
           <span className="min-w-0 flex-1">
@@ -65,13 +68,14 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
       {approvals.length ? (
         <div className={cn("relative z-20 flex flex-col gap-2 px-3 pb-2", stage && "mx-auto w-full max-w-[42rem] px-4 sm:px-6")}>
           {approvals.map((approval) => (
+            <div data-ada-enter="card" key={approval.id}>
             <ApprovalCard
               approval={approval}
               disabled={busy}
-              key={approval.id}
               label={config.describeApproval?.(approval) ?? humanToolName(approval.tool_name)}
               onResolve={(approve) => void assistant.resolveApproval(approval.id, approve)}
             />
+            </div>
           ))}
         </div>
       ) : null}

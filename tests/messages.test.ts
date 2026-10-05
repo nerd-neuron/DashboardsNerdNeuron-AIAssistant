@@ -64,3 +64,43 @@ describe("messages", () => {
     expect(unansweredIndex([])).toBe(-1);
   });
 });
+
+describe("one bubble per message, whichever copy arrives first", () => {
+  const bubble = { id: "local-k", client_key: "k", role: "user" as const, content: "Hello", created_at: "2026-10-06T10:00:00Z", seq: null };
+  const sent = (extra: Record<string, unknown> = {}) => ({
+    id: "m9",
+    role: "user" as const,
+    content: "Hello",
+    created_at: "2026-10-06T10:00:01Z",
+    seq: 9,
+    ...extra,
+  });
+
+  it("the socket's copy takes the bubble's place, under the bubble's key", () => {
+    let state = messagesReducer(initialMessages, { type: "optimistic", message: bubble });
+    state = messagesReducer(state, { type: "upsert", messages: [sent({ idempotency_key: "k" })] });
+    expect(state.messages.map((m) => [m.id, m.render_key])).toEqual([["m9", "local-k"]]);
+    state = messagesReducer(state, { type: "confirm", clientKey: "k", message: sent() });
+    expect(state.messages.map((m) => [m.id, m.render_key])).toEqual([["m9", "local-k"]]);
+  });
+
+  it("a server that does not echo the key is matched by the text", () => {
+    let state = messagesReducer(initialMessages, { type: "optimistic", message: bubble });
+    state = messagesReducer(state, { type: "upsert", messages: [sent()] });
+    expect(state.messages).toHaveLength(1);
+    expect(state.messages[0].render_key).toBe("local-k");
+  });
+
+  it("another device's message with the same words is not taken for this one", () => {
+    let state = messagesReducer(initialMessages, { type: "optimistic", message: bubble });
+    state = messagesReducer(state, { type: "upsert", messages: [sent({ idempotency_key: "other" })] });
+    expect(state.messages.map((m) => m.id)).toEqual(["m9", "local-k"]);
+  });
+
+  it("the stream's copy first, then the socket's: still one", () => {
+    let state = messagesReducer(initialMessages, { type: "optimistic", message: bubble });
+    state = messagesReducer(state, { type: "confirm", clientKey: "k", message: sent() });
+    state = messagesReducer(state, { type: "upsert", messages: [sent({ idempotency_key: "k" })] });
+    expect(state.messages.map((m) => [m.id, m.render_key])).toEqual([["m9", "local-k"]]);
+  });
+});

@@ -1,9 +1,12 @@
 "use client";
 
+import type React from "react";
+
 import { ChatMessage, ChatMessageBubble, ChatToolChip, Markdown } from "@momentumworld/ui-react";
-import { CheckIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, LoaderCircleIcon, SparklesIcon } from "lucide-react";
 
 import { useAssistant } from "../context";
+import { messageClock, replyDuration } from "../message-time";
 import { isSystemLine } from "../state/messages";
 import type {
   AssistantMessage,
@@ -32,16 +35,34 @@ function systemTitle(content: string): string | null {
   return match ? match[1] : null;
 }
 
+/** The small line under a bubble: its time, and what it is waiting on or how long it took. */
+function Meta({ side, children }: { side: "user" | "assistant"; children: React.ReactNode }) {
+  return (
+    <div
+      className={`flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums ${side === "user" ? "justify-end" : ""}`}
+      data-slot="assistant-meta"
+    >
+      {children}
+    </div>
+  );
+}
+
 export function MessageView({
   message,
   settled,
   unanswered = false,
+  askedAt,
+  finishedCalls,
 }: {
   message: AssistantMessage;
   /** Something the person said came after this message (its cards are answered). */
   settled: boolean;
   /** The person's last message, and nothing answered it: offer to ask again. */
   unanswered?: boolean;
+  /** When the question this answers was asked — for "answered in 8.4 s". */
+  askedAt?: string;
+  /** Tool calls that already have their result: their chips stop spinning. */
+  finishedCalls?: Set<string>;
 }) {
   const assistant = useAssistant();
   const { config } = assistant;
@@ -69,6 +90,11 @@ export function MessageView({
         <ChatMessageBubble className="whitespace-pre-wrap" from="user">
           {message.content}
         </ChatMessageBubble>
+        {!message.failed && !unanswered ? (
+          <Meta side="user">
+            {message.client_key ? <span>Sending…</span> : <time dateTime={message.created_at}>{messageClock(message.created_at)}</time>}
+          </Meta>
+        ) : null}
         {message.failed ? (
           <button
             className="cursor-pointer text-destructive-foreground text-xs underline-offset-2 hover:underline"
@@ -102,19 +128,41 @@ export function MessageView({
             <ChatMessageBubble className="bg-card ring-1 ring-border" from="assistant">
               <Markdown>{message.content}</Markdown>
             </ChatMessageBubble>
-          </ChatMessage>
-        ) : null}
+            <Meta side="assistant">
+              <time dateTime={message.created_at}>{messageClock(message.created_at)}</time>
+              {replyDuration(askedAt, message.created_at) ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <span title="How long the answer took">{replyDuration(askedAt, message.created_at)}</span>
+                </>
+              ) : null}
         {calls.length ? (
           <div className="flex flex-wrap gap-1.5" data-slot="assistant-activity">
             {calls.map((call, index) => {
               const label = config.describeTool?.(call.name as string, call.arguments ?? {}) ?? humanToolName(call.name as string);
+              const running = finishedCalls ? !finishedCalls.has(call.id ?? "") : false;
               return (
-                <ChatToolChip icon={<CheckIcon aria-hidden className="size-3" />} key={call.id ?? index}>
+                <ChatToolChip
+                  data-ada-chip=""
+                  data-running={running ? "" : undefined}
+                  icon={
+                    running ? (
+                      <LoaderCircleIcon aria-hidden className="size-3 animate-spin" />
+                    ) : (
+                      <CheckIcon aria-hidden className="size-3" />
+                    )
+                  }
+                  key={call.id ?? index}
+                  style={{ "--ada-i": index } as React.CSSProperties}
+                >
                   {label}
                 </ChatToolChip>
               );
             })}
           </div>
+        ) : null}
+            </Meta>
+          </ChatMessage>
         ) : null}
       </>
     );

@@ -99,6 +99,25 @@ reloads nothing.
 | `tasks_changed`, `plan_changed` | a refresh of the Tasks pill and `onDataChanged` |
 | a line from the schedule | a quiet note: "Ada picked up: …" |
 
+**How it moves** (`src/motion.tsx`, one stylesheet the pane renders itself — nothing needed from
+the host's CSS, and all of it off under `prefers-reduced-motion`):
+
+- **One bubble per message.** The person's message is drawn the moment they press Send and the
+  server's copy — from the stream or the socket, whichever is first — takes its place under the
+  same key (matched by `idempotency_key`, or by its text from a server that does not echo it), so
+  nothing is drawn twice or redrawn.
+- **New messages ease in**, the person's from the right and the assistant's from the left; history
+  and "Earlier messages" never animate.
+- **The answer on its way is one bubble that changes as she does**: thinking (an orb and a shimmer,
+  with the seconds once there are two), using a tool (the tool said in words), then her words, a
+  word at a time at a steady pace.
+- **Under every bubble, its time** ("09:05"), "Sending…" until the server has it, and under an
+  answer how long it took ("09:05 · 8.4 s"). Activity chips spin while their tool runs.
+- **The thread softens at both edges** — a gradual blur under the portrait and above the composer.
+- **The view stays glued to the bottom** while the person is there (opening there instantly, no
+  chasing scroll), stays put once they scroll up, and offers **Latest** when something new arrives.
+- The composer is never greyed out while she answers; Send waits for her turn to end.
+
 The **Tasks pill** above the composer opens `AssistantTasksPanel`: "For you" (the person can tick
 their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles.
 

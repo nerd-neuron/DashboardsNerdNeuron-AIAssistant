@@ -1,0 +1,150 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+/**
+ * How the conversation moves. One small stylesheet the pane renders once — so the library
+ * needs nothing from the host's CSS build — and three hooks:
+ *
+ * - a new message eases in (a short rise and fade; the person's from the right, the
+ *   assistant's from the left), history never does;
+ * - the streamed answer is revealed at a steady pace rather than in network-sized lumps, and
+ *   the typing dots, the streamed text and the final message are ONE bubble that grows;
+ * - the view stays glued to the bottom while it is there — opening at the bottom instantly,
+ *   following every word without the "chasing" of a smooth scroll restarted per word — and,
+ *   once the person has scrolled up, stays put and offers a way back instead.
+ *
+ * Everything honours `prefers-reduced-motion`.
+ */
+export const MOTION_CSS = `
+@keyframes ada-rise { from { opacity: 0; transform: translateY(10px) scale(.985) } to { opacity: 1; transform: none } }
+@keyframes ada-fade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+@keyframes ada-pop { 0% { transform: scale(1) } 40% { transform: scale(1.12) } 100% { transform: scale(1) } }
+[data-ada-enter] { animation: ada-rise .34s cubic-bezier(.22,1,.36,1) both; }
+[data-ada-enter="user"] { transform-origin: 100% 100%; }
+[data-ada-enter="assistant"], [data-ada-enter="card"] { transform-origin: 0 100%; }
+[data-ada-enter="quiet"] { animation-name: ada-fade; animation-duration: .24s; }
+[data-ada-chip] { animation: ada-fade .26s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--ada-i, 0) * 45ms); }
+[data-ada-pending] [data-slot="chat-message-bubble"] { opacity: .72; }
+[data-slot="assistant-pane"] [data-slot="chat-message-bubble"] { transition: opacity .25s ease; }
+[data-ada-live] [data-slot="chat-message-bubble"] { transition: none; }
+[data-ada-pop] { animation: ada-pop .38s cubic-bezier(.22,1,.36,1); }
+[data-ada-latest] { animation: ada-fade .2s ease-out both; }
+@keyframes ada-shimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
+.ada-shimmer {
+  background: linear-gradient(90deg, var(--muted-foreground) 0%, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%, var(--muted-foreground) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ada-shimmer 1.8s linear infinite, ada-fade .26s cubic-bezier(.22,1,.36,1) both;
+}
+[data-slot="assistant-meta"] { animation: ada-fade .3s ease-out both; animation-delay: .12s; }
+[data-slot="assistant-composer"][data-busy] button[aria-label="Send message"] { opacity: .45; pointer-events: none; transition: opacity .2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"] { animation: none !important; }
+  .ada-shimmer { animation: none !important; color: var(--muted-foreground); background: none; }
+}
+`;
+
+export function AssistantMotionStyles() {
+  return <style data-assistant-motion="">{MOTION_CSS}</style>;
+}
+
+export function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+}
+
+/**
+ * The streamed text, revealed at a steady pace. A network chunk can carry a whole sentence;
+ * drawn as it lands, the answer jumps. This walks toward the text it has been given, faster
+ * the further behind it is (so it never lags more than a few frames), and shows everything at
+ * once when the text is replaced rather than extended, or for reduced motion.
+ */
+export function useSmoothText(target: string): string {
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(target);
+  const targetRef = useRef(target);
+  targetRef.current = target;
+
+  useEffect(() => {
+    if (!target || prefersReducedMotion() || !target.startsWith(shownRef.current)) {
+      shownRef.current = target;
+      setShown(target);
+      return;
+    }
+    let frame = 0;
+    const step = () => {
+      const goal = targetRef.current;
+      const behind = goal.length - shownRef.current.length;
+      if (behind <= 0) return;
+      // A few characters a frame, faster when further behind — then on to the end of the word,
+      // so the answer arrives a word at a time rather than a letter at a time.
+      let end = shownRef.current.length + Math.max(2, Math.ceil(behind / 6));
+      const space = goal.slice(end).search(/\s/);
+      end = space < 0 ? goal.length : end + space;
+      const next = goal.slice(0, end);
+      shownRef.current = next;
+      setShown(next);
+      frame = window.requestAnimationFrame(step);
+    };
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+  }, [target]);
+
+  return shown;
+}
+
+/**
+ * Keep a chat glued to its newest line while the person is there.
+ *
+ * `scroller` is the scrolling element, `content` what grows inside it. While the view is at
+ * (or near) the bottom, every growth — a new message, the next streamed words, an image that
+ * loaded — keeps it there, instantly: the content's own entrance is the motion, and a smooth
+ * scroll restarted on every word is what made the old view chase the text. Scrolled up, the
+ * view stays where the person put it and `behind` says there is something newer.
+ */
+export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, content: React.RefObject<HTMLElement | null>) {
+  const pinned = useRef(true);
+  const [behind, setBehind] = useState(false);
+
+  const toBottom = useCallback(
+    (smooth = false) => {
+      const element = scroller.current;
+      if (!element) return;
+      pinned.current = true;
+      setBehind(false);
+      element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
+    },
+    [scroller],
+  );
+
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const onScroll = () => {
+      const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+      pinned.current = distance < 64;
+      if (pinned.current) setBehind(false);
+    };
+    element.addEventListener("scroll", onScroll, { passive: true });
+    return () => element.removeEventListener("scroll", onScroll);
+  }, [scroller]);
+
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    const inner = content.current;
+    if (!element || !inner || typeof ResizeObserver === "undefined") return;
+    let last = inner.offsetHeight;
+    const observer = new ResizeObserver(() => {
+      const height = inner.offsetHeight;
+      const grew = height > last;
+      last = height;
+      if (!grew) return;
+      if (pinned.current) element.scrollTop = element.scrollHeight;
+      else setBehind(true);
+    });
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [scroller, content]);
+
+  return { behind, toBottom, pinned };
+}

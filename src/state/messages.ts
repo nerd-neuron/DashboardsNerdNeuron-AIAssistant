@@ -42,13 +42,37 @@ function order(a: AssistantMessage, b: AssistantMessage): number {
   return a.created_at.localeCompare(b.created_at);
 }
 
+/**
+ * The optimistic bubble a server message is the confirmed copy of, if any. The same message
+ * arrives by two routes — the turn's stream and the conversation's socket — and either may
+ * be first; whichever is, it must take the bubble's place rather than stand beside it (the
+ * person saw their "Hello" twice, then one vanish). By the key the client sent it with, or —
+ * from a server that does not echo the key — by identical text.
+ */
+function pendingCopy(current: AssistantMessage[], message: AssistantMessage): AssistantMessage | undefined {
+  if (message.role !== "user" || isSystemLine(message)) return undefined;
+  const pending = current.filter((item) => item.client_key && !item.failed);
+  if (message.idempotency_key) return pending.find((item) => item.client_key === message.idempotency_key);
+  const text = message.content.trim();
+  return pending.find((item) => item.content.trim() === text);
+}
+
 /** Merge server messages in: by id, newest copy wins, optimistic bubbles kept until confirmed. */
 export function merge(current: AssistantMessage[], incoming: AssistantMessage[]): AssistantMessage[] {
-  const byId = new Map(current.map((message) => [message.id, message]));
+  let rest = current;
+  const arriving: AssistantMessage[] = [];
   for (const message of incoming) {
     if (!message?.id) continue;
-    byId.set(message.id, { ...byId.get(message.id), ...message });
+    const copyOf = rest.some((item) => item.id === message.id) ? undefined : pendingCopy(rest, message);
+    if (copyOf) {
+      rest = rest.filter((item) => item !== copyOf);
+      arriving.push({ ...message, render_key: copyOf.render_key ?? copyOf.id });
+    } else {
+      arriving.push(message);
+    }
   }
+  const byId = new Map(rest.map((message) => [message.id, message]));
+  for (const message of arriving) byId.set(message.id, { ...byId.get(message.id), ...message });
   return [...byId.values()].sort(order);
 }
 
@@ -75,15 +99,20 @@ export function messagesReducer(state: MessagesState, action: MessagesAction): M
     case "upsert":
       return { ...state, messages: merge(state.messages, action.messages) };
     case "optimistic":
-      return { ...state, messages: [...state.messages, action.message] };
-    case "confirm":
+      return { ...state, messages: [...state.messages, { render_key: action.message.id, ...action.message }] };
+    case "confirm": {
+      // The stream's copy: matched to its bubble by the key this client sent, whatever it carries.
+      const bubble = state.messages.find((message) => message.client_key === action.clientKey);
+      const already = state.messages.find((message) => message.id === action.message.id);
+      const confirmed = { ...action.message, render_key: already?.render_key ?? bubble?.render_key ?? bubble?.id };
       return {
         ...state,
         messages: merge(
           state.messages.filter((message) => message.client_key !== action.clientKey),
-          [action.message],
+          [confirmed],
         ),
       };
+    }
     case "failed":
       return {
         ...state,
