@@ -12,6 +12,8 @@ export interface MessagesState {
   approvals: PendingApproval[];
   hasMore: boolean;
   oldestSeq: number | null;
+  /** How many times the conversation has been read whole. What a read brings is history, not news. */
+  loads: number;
 }
 
 export const initialMessages: MessagesState = {
@@ -20,6 +22,7 @@ export const initialMessages: MessagesState = {
   approvals: [],
   hasMore: false,
   oldestSeq: null,
+  loads: 0,
 };
 
 export type MessagesAction =
@@ -88,6 +91,7 @@ export function messagesReducer(state: MessagesState, action: MessagesAction): M
         hasMore: action.hasMore,
         oldestSeq: action.oldestSeq,
         approvals: action.approvals,
+        loads: state.loads + 1,
       };
     case "older":
       return {

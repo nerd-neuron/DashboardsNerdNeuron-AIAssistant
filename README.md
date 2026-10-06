@@ -84,13 +84,19 @@ function AskAda({ text }: { text: string }) {
 larger: how a first visit opens. It is the same element, so moving from the stage to the dock
 reloads nothing.
 
+`replace` draws something of the host's in place of the conversation and the composer, under the
+same portrait — a scripted opening that asks its first questions itself, at the speed of reading,
+rather than waiting on the model. When it has written what was said into the conversation, call
+`reload()` (from `useAssistant()`): a whole read is drawn as history, with no entrance and no
+scroll through it.
+
 ## What it draws
 
 | From the backend | Drawn as |
 |---|---|
 | assistant text | a bubble, markdown |
 | tool calls | activity chips (`describeTool` names them) |
-| `questions` (`ask_user_question`) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
+| `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
 | pending approvals (write tools) | an approval card above the composer: Approve / Not now |
 | `focus_switch` (`propose_event_switch`) | "You're on A — this is about B." Open B / Stay on A |
 | `table` | a short table (10 rows, then "+N more") |
@@ -112,7 +118,8 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
   with the seconds once there are two), using a tool (the tool said in words), then her words, a
   word at a time at a steady pace.
 - **Under every bubble, its time** ("09:05"), "Sending…" until the server has it, and under an
-  answer how long it took ("09:05 · 8.4 s"). Activity chips spin while their tool runs.
+  answer how long it took ("09:05 · 8.4 s") — never under half a second, which is a line written
+  with its question rather than an answer. Activity chips spin while their tool runs.
 - **The thread softens at both edges** — a gradual blur under the portrait and above the composer.
 - **The view stays glued to the bottom** while the person is there (opening there instantly, no
   chasing scroll), stays put once they scroll up, and offers **Latest** when something new arrives.

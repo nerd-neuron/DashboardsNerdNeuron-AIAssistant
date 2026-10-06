@@ -84,6 +84,47 @@ export function MessageView({
     );
   }
 
+  // What a message draws besides its words: a tool's result, or a card an assistant's line carries
+  // (a scripted opening's next step). Blocks never reach the model; only the person sees them.
+  const blocks = (message.blocks ?? []).map((block, index) => {
+    const key = `${message.id}-${index}`;
+    switch (block.type) {
+      case "table":
+        return <TableResult block={block as TableBlock} key={key} />;
+      case "document":
+        return <DocumentResult block={block as DocumentBlock} key={key} />;
+      case "tasks":
+        return <ChecklistResult block={block as ChecklistBlock} key={key} />;
+      case "questions":
+        return (
+          <QuestionCard
+            block={block as QuestionsBlock}
+            disabled={assistant.busy}
+            key={key}
+            onAnswer={(answers, text) =>
+              void assistant.answer(message, (block as QuestionsBlock).request_id, answers, text)
+            }
+          />
+        );
+      case "focus_switch":
+        return (
+          <FocusSwitchCard
+            block={block as FocusSwitchBlock}
+            disabled={assistant.busy}
+            key={key}
+            onOpen={async (item) => {
+              await config.onFocusSwitch?.({ id: item.to.id, title: item.to.title });
+              if (item.then_message) await assistant.send(item.then_message);
+            }}
+            onStay={(item) => void assistant.send(`Stay on ${item.from?.title ?? "this event"}.`)}
+            settled={settled}
+          />
+        );
+      default:
+        return null;
+    }
+  });
+
   if (message.role === "user") {
     return (
       <ChatMessage from="user">
@@ -164,51 +205,11 @@ export function MessageView({
             </Meta>
           </ChatMessage>
         ) : null}
+        {message.blocks?.length ? blocks : null}
       </>
     );
   }
 
   // A tool's result: only what it draws. Its raw text is the model's, not the person's.
-  return (
-    <>
-      {(message.blocks ?? []).map((block, index) => {
-        const key = `${message.id}-${index}`;
-        switch (block.type) {
-          case "table":
-            return <TableResult block={block as TableBlock} key={key} />;
-          case "document":
-            return <DocumentResult block={block as DocumentBlock} key={key} />;
-          case "tasks":
-            return <ChecklistResult block={block as ChecklistBlock} key={key} />;
-          case "questions":
-            return (
-              <QuestionCard
-                block={block as QuestionsBlock}
-                disabled={assistant.busy}
-                key={key}
-                onAnswer={(answers, text) =>
-                  void assistant.answer(message, (block as QuestionsBlock).request_id, answers, text)
-                }
-              />
-            );
-          case "focus_switch":
-            return (
-              <FocusSwitchCard
-                block={block as FocusSwitchBlock}
-                disabled={assistant.busy}
-                key={key}
-                onOpen={async (item) => {
-                  await config.onFocusSwitch?.({ id: item.to.id, title: item.to.title });
-                  if (item.then_message) await assistant.send(item.then_message);
-                }}
-                onStay={(item) => void assistant.send(`Stay on ${item.from?.title ?? "this event"}.`)}
-                settled={settled}
-              />
-            );
-          default:
-            return null;
-        }
-      })}
-    </>
-  );
+  return <>{blocks}</>;
 }

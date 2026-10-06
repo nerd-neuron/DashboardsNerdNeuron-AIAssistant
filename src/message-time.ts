@@ -13,7 +13,9 @@ export function messageClock(iso: string | null | undefined): string {
 export function replyDuration(askedIso: string | null | undefined, answeredIso: string | null | undefined): string {
   if (!askedIso || !answeredIso) return "";
   const seconds = (new Date(answeredIso).getTime() - new Date(askedIso).getTime()) / 1000;
-  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 3600) return "";
+  // Under half a second is not an answer being thought about: a line written with the question
+  // (a scripted opening) has no reply time worth showing.
+  if (!Number.isFinite(seconds) || seconds < 0.5 || seconds > 3600) return "";
   if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
   return `${Math.floor(seconds / 60)} m ${Math.round(seconds % 60)} s`;
 }

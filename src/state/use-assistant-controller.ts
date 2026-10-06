@@ -25,6 +25,13 @@ export interface AssistantController {
   streaming: string;
   approvals: ReturnType<typeof messagesReducer>["approvals"];
   hasMore: boolean;
+  /** How many times the conversation has been read whole — what such a read brings is history. */
+  loads: number;
+  /**
+   * Read the conversation again — after the host wrote into it without the assistant (a scripted
+   * opening). What it brings is drawn as history: no entrance, no scroll through it.
+   */
+  reload: () => Promise<void>;
   tasks: TasksPayload | null;
   draft: string;
   setDraft: (text: string) => void;
@@ -306,6 +313,14 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     [api, refreshTasks],
   );
 
+  const reload = useCallback(async () => {
+    try {
+      await loadConversation();
+    } catch {
+      // The socket and the next read catch up; the page is not blocked on it.
+    }
+  }, [loadConversation]);
+
   const compose = useCallback((text: string) => {
     setDraft(text);
     setFocusSignal((value) => value + 1);
@@ -328,6 +343,8 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     streaming: state.streaming,
     approvals: state.approvals,
     hasMore: state.hasMore,
+    loads: state.loads,
+    reload,
     tasks,
     draft,
     setDraft,

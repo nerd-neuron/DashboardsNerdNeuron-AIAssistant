@@ -2,6 +2,7 @@
 
 import { ChatStage, cn } from "@momentumworld/ui-react";
 import { XIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useAssistant } from "../context";
 import { AssistantMotionStyles } from "../motion";
@@ -20,6 +21,12 @@ export interface AssistantPaneProps {
    */
   variant?: "docked" | "stage";
   className?: string;
+  /**
+   * Drawn in place of the conversation and the composer while set, under the same portrait: a
+   * host's scripted opening, which asks its questions itself and writes what was said into the
+   * conversation when it is done. The pane, its motion and its tasks stay mounted around it.
+   */
+  replace?: ReactNode;
 }
 
 /**
@@ -27,7 +34,7 @@ export interface AssistantPaneProps {
  * hide or minimise control: the assistant is always open, because the page is worked through
  * it. What waits for the person's yes sits above the composer until they decide.
  */
-export function AssistantPane({ variant = "docked", className }: AssistantPaneProps) {
+export function AssistantPane({ variant = "docked", className, replace }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
@@ -41,8 +48,15 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
     >
       <AssistantMotionStyles />
       <AssistantHeader size={stage ? "lg" : "default"} />
-      <MessageList centered={stage} />
-      {error || assistant.loadFailed ? (
+      {replace != null ? (
+        <div className="relative flex min-h-0 flex-1 flex-col" data-slot="assistant-replaced">
+          {replace}
+        </div>
+      ) : null}
+      <div className={cn("relative flex min-h-0 flex-1 flex-col", replace != null && "hidden")}>
+        <MessageList centered={stage} />
+      </div>
+      {replace == null && (error || assistant.loadFailed) ? (
         <div
           className={cn(
             "relative z-20 mx-3 mb-2 flex items-start gap-2 rounded-xl border border-destructive/24 bg-destructive/8 px-3 py-2 text-destructive-foreground text-sm",
@@ -65,7 +79,7 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
           )}
         </div>
       ) : null}
-      {approvals.length ? (
+      {replace == null && approvals.length ? (
         <div className={cn("relative z-20 flex flex-col gap-2 px-3 pb-2", stage && "mx-auto w-full max-w-[42rem] px-4 sm:px-6")}>
           {approvals.map((approval) => (
             <div data-ada-enter="card" key={approval.id}>
@@ -79,7 +93,7 @@ export function AssistantPane({ variant = "docked", className }: AssistantPanePr
           ))}
         </div>
       ) : null}
-      <Composer centered={stage} />
+      {replace == null ? <Composer centered={stage} /> : null}
       <AssistantTasksPanel />
     </ChatStage>
   );

@@ -104,3 +104,14 @@ describe("one bubble per message, whichever copy arrives first", () => {
     expect(state.messages.map((m) => [m.id, m.render_key])).toEqual([["m9", "local-k"]]);
   });
 });
+
+describe("a whole read", () => {
+  it("is counted, so what it brings is drawn as history", () => {
+    const loaded = (state: typeof initialMessages) =>
+      messagesReducer(state, { type: "loaded", messages: [], hasMore: false, oldestSeq: null, approvals: [] });
+    const once = loaded(initialMessages);
+    expect(once.loads).toBe(1);
+    expect(loaded(once).loads).toBe(2);
+    expect(messagesReducer(once, { type: "upsert", messages: [] }).loads).toBe(1);
+  });
+});

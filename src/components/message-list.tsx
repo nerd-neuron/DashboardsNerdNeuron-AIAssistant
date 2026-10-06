@@ -54,13 +54,19 @@ function enterKind(message: AssistantMessage): Enter {
  * The answer that was being streamed does not either: it is already on screen, in the live
  * bubble it replaces.
  */
-function useEntrances(messages: AssistantMessage[], ready: boolean, streaming: string) {
+function useEntrances(messages: AssistantMessage[], ready: boolean, streaming: string, loads: number) {
   const known = useRef<Set<string> | null>(null);
   const entering = useRef(new Map<string, Enter>());
   const lastStream = useRef("");
+  const lastLoads = useRef(loads);
   if (streaming) lastStream.current = streaming;
 
   if (ready && known.current === null) known.current = new Set(messages.map(keyOf));
+  // A whole read (a reload after the host wrote into the conversation) brings history, not news.
+  if (known.current && loads !== lastLoads.current) {
+    lastLoads.current = loads;
+    for (const message of messages) known.current.add(keyOf(message));
+  }
   const seen = known.current;
   if (seen) {
     let lastKnown = -1;
@@ -155,7 +161,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   const empty = ready && !loadFailed && messages.length === 0 && !streaming;
   // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
   const unanswered = ready && !busy && !streaming ? unansweredIndex(messages) : -1;
-  const entering = useEntrances(messages, ready, streaming);
+  const entering = useEntrances(messages, ready, streaming, assistant.loads);
   const finishedCalls = useMemo(
     () => new Set(messages.filter((m) => m.role === "tool" && m.tool_call_id).map((m) => m.tool_call_id as string)),
     [messages],
