@@ -85,6 +85,8 @@ export interface ChecklistBlock {
 
 /** An event the assistant offers to move to (`propose_event_switch`). */
 export interface FocusSwitchBlock {
+  /** True when the card opens a thread the assistant just made (open_thread), not an existing one. */
+  new_thread?: boolean;
   type: "focus_switch";
   request_id: string;
   from: { id: string; title: string } | null;
@@ -110,6 +112,7 @@ export type AssistantBlock =
   | QuestionsBlock
   | ChecklistBlock
   | FocusSwitchBlock
+  | ResultNoticeBlock
   | TasksChangedBlock
   | PlanChangedBlock
   | { type: string; [key: string]: unknown };
@@ -182,14 +185,32 @@ export type RealtimeEvent =
 export type AdaTaskStatus = "in_progress" | "scheduled" | "waiting" | "blocked" | "done";
 export type PersonTaskStatus = "open" | "done" | "skipped";
 
+export type TaskMode = "foreground" | "background";
+
 export interface AssistantTask {
   id: string;
   owner: "ada" | "person";
   scope: string;
+  /** The thread the task is tagged with; null for a person-level task. */
+  thread_id: string | null;
+  /** Tagged with the thread on screen when the list was read. */
+  in_focus: boolean;
   event_title: string;
   title: string;
   why: string;
   status: AdaTaskStatus | PersonTaskStatus;
+  /** Short work happens in the conversation; long work runs in the background with an estimate. */
+  mode: TaskMode;
+  estimated_minutes: number | null;
+  started_at: string | null;
+  /** When the background work is expected to be done (started + estimate). */
+  expected_at: string | null;
+  remaining_seconds: number | null;
+  progress_note: string;
+  progress_percent: number | null;
+  result_ready_at: string | null;
+  result_noticed_at: string | null;
+  capsule: { request?: string; inputs?: Record<string, unknown>; done_when?: string; on_result?: string };
   due_at: string | null;
   run_at: string | null;
   done_when: string;
@@ -209,7 +230,24 @@ export interface TasksPayload {
     ada_waiting: number;
     ada_scheduled: number;
     ada_done_7d: number;
+    /** Background work running now, and results finished but not yet looked at. */
+    background_running: number;
+    results_ready: number;
   };
+  /** What the header draws under the assistant's name: the work running, and results waiting. */
+  running: AssistantTask[];
+  ready: AssistantTask[];
+}
+
+/** A background task finished: "Ready: … · Look now / Later". Never changes the subject. */
+export interface ResultNoticeBlock {
+  type: "result_notice";
+  task_id: string;
+  title: string;
+  result: string;
+  thread: { id: string; title: string } | null;
+  then_message: string;
+  ready_at: string;
 }
 
 export interface PlanPayload {
@@ -223,8 +261,8 @@ export interface PlanPayload {
 export type AssistantPageContext = Record<string, unknown> & {
   page?: string;
   route?: string;
-  /** The event on screen — the assistant's focus. */
-  focus?: { type: "event"; id: string; title?: string } | null;
+  /** The event (or thread) on screen — the assistant's focus. `thread_id` is the thread's own id. */
+  focus?: { type: "event"; id: string; title?: string; thread_id?: string } | null;
 };
 
 /** Ada's first words on a first visit, before anything was said. */

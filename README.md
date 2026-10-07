@@ -98,7 +98,8 @@ scroll through it.
 | tool calls | activity chips (`describeTool` names them) |
 | `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
 | pending approvals (write tools) | an approval card above the composer: Approve / Not now |
-| `focus_switch` (`propose_event_switch`) | "You're on A — this is about B." Open B / Stay on A |
+| `focus_switch` (`propose_event_switch`, `open_thread`) | "You're on A — this is about B." Open B / Stay on A |
+| `result_notice` (a background task finished) | "Ready: … · <thread>" Look now / Later — never changes the subject |
 | `table` | a short table (10 rows, then "+N more") |
 | `document` | a file card with its download |
 | `tasks` (`update_tasks`) | the turn's checklist |
@@ -126,7 +127,12 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
 - The composer is never greyed out while she answers; Send waits for her turn to end.
 
 The **Tasks pill** above the composer opens `AssistantTasksPanel`: "For you" (the person can tick
-their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles.
+their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles. A
+**background task** (`mode: "background"`) shows its estimate counting down and its progress line
+there and, while it runs, as the **work line** under the assistant's name (`WorkLine`); the lists
+are re-read every half minute while one runs. A finished one is "Result ready" with **Look now**,
+which marks it seen (`POST assistant/tasks/<id>/look/`), opens its thread (`onFocusSwitch`) and
+sends the follow-up message.
 
 ## Endpoints
 

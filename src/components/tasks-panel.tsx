@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { useAssistant } from "../context";
 import type { AssistantTask } from "../types";
+import { remainingLabel, secondsLeft, useNow } from "./work-line";
 
 type Filter = "all" | "you" | "others" | "running" | "done";
 
@@ -49,21 +50,50 @@ function matches(task: AssistantTask, filter: Filter): boolean {
   }
 }
 
-function TaskRow({ task, onDone }: { task: AssistantTask; onDone?: () => void }) {
+function TaskRow({ task, now, onDone, onLook }: { task: AssistantTask; now: number; onDone?: () => void; onLook?: () => void }) {
   const status = STATUS[task.status] ?? { label: task.status, variant: "outline" as const };
   const when = formatWhen(task.status === "scheduled" ? task.run_at : task.due_at);
   const detail = task.owner === "person" ? task.how_to || task.why : task.waiting_on ? `Waiting on ${task.waiting_on}` : task.done_when;
+  const background = task.mode === "background";
+  const running = background && task.status === "in_progress";
+  const resultReady = background && task.status === "done" && !task.result_noticed_at;
+  const left = running ? secondsLeft(task, now) : null;
+  const elapsed = running && task.started_at ? Math.max(0, Math.round((now - new Date(task.started_at).getTime()) / 60000)) : null;
+  const percent =
+    task.progress_percent ??
+    (running && task.estimated_minutes && elapsed !== null ? Math.min(99, Math.round((elapsed / task.estimated_minutes) * 100)) : null);
   return (
-    <li className="flex items-start justify-between gap-3 py-3" data-slot="assistant-task">
-      <div className="min-w-0">
+    <li className="flex items-start justify-between gap-3 py-3" data-slot="assistant-task" data-mode={task.mode}>
+      <div className="min-w-0 flex-1">
         <p className={task.status === "done" ? "text-muted-foreground text-sm line-through" : "text-foreground text-sm"}>
           {task.title}
         </p>
-        {detail ? <p className="mt-0.5 text-muted-foreground text-xs">{detail}</p> : null}
+        {running ? (
+          <div className="mt-1.5" data-slot="assistant-task-progress">
+            <p className="text-muted-foreground text-xs">
+              {task.progress_note || "In the background"}
+              {left !== null ? ` · ${remainingLabel(left)} left` : ""}
+              {elapsed !== null ? ` · ${elapsed} min in` : ""}
+            </p>
+            {percent !== null ? (
+              <div aria-hidden className="mt-1 h-1 w-full overflow-hidden rounded-full bg-secondary">
+                <div className="h-full rounded-full bg-primary transition-[width] duration-1000" style={{ width: `${percent}%` }} />
+              </div>
+            ) : null}
+          </div>
+        ) : detail ? (
+          <p className="mt-0.5 text-muted-foreground text-xs">{detail}</p>
+        ) : null}
+        {resultReady && task.result ? <p className="mt-0.5 text-foreground text-xs">{task.result}</p> : null}
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground text-xs">
-          <Badge size="sm" variant={status.variant}>
-            {status.label}
+          <Badge size="sm" variant={resultReady ? "success" : status.variant}>
+            {resultReady ? "Result ready" : status.label}
           </Badge>
+          {background && !resultReady ? (
+            <Badge size="sm" variant="outline">
+              Background
+            </Badge>
+          ) : null}
           {when ? <span>{task.status === "scheduled" ? `Runs ${when}` : `Due ${when}`}</span> : null}
           {task.event_title ? <span>· {task.event_title}</span> : null}
         </p>
@@ -71,6 +101,10 @@ function TaskRow({ task, onDone }: { task: AssistantTask; onDone?: () => void })
       {onDone ? (
         <Button onClick={onDone} size="xs" variant="outline">
           Mark done
+        </Button>
+      ) : resultReady && onLook ? (
+        <Button onClick={onLook} size="xs" variant="outline">
+          Look now
         </Button>
       ) : null}
     </li>
@@ -83,9 +117,10 @@ function TaskRow({ task, onDone }: { task: AssistantTask; onDone?: () => void })
  * everything else changes by talking to the assistant.
  */
 export function AssistantTasksPanel() {
-  const { tasks, tasksOpen, setTasksOpen, completeTask, config } = useAssistant();
+  const { tasks, tasksOpen, setTasksOpen, completeTask, lookTask, config } = useAssistant();
   const [filter, setFilter] = useState<Filter>("all");
   const name = config.persona?.name ?? "Ada";
+  const now = useNow(tasksOpen && (tasks?.counts.background_running ?? 0) > 0);
   const all = [...(tasks?.person ?? []), ...(tasks?.ada ?? [])];
   const count = (value: Filter) => all.filter((task) => matches(task, value)).length;
   const tiles: { key: Filter; label: string }[] = [
@@ -126,6 +161,7 @@ export function AssistantTasksPanel() {
                 {person.map((task) => (
                   <TaskRow
                     key={task.id}
+                    now={now}
                     onDone={task.status === "open" ? () => void completeTask(task.id) : undefined}
                     task={task}
                   />
@@ -140,7 +176,15 @@ export function AssistantTasksPanel() {
             {ada.length ? (
               <ul className="divide-y divide-border">
                 {ada.map((task) => (
-                  <TaskRow key={task.id} task={task} />
+                  <TaskRow
+                    key={task.id}
+                    now={now}
+                    onLook={async () => {
+                      await lookTask(task.id);
+                      if (task.thread_id) await config.onFocusSwitch?.({ id: task.thread_id, title: task.event_title });
+                    }}
+                    task={task}
+                  />
                 ))}
               </ul>
             ) : (

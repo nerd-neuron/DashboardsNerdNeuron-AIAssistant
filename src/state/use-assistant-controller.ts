@@ -42,6 +42,8 @@ export interface AssistantController {
   loadOlder: () => Promise<void>;
   refreshTasks: () => Promise<void>;
   completeTask: (taskId: string) => Promise<void>;
+  /** "Look now" on a result notice: marks the result seen and refreshes the lists. */
+  lookTask: (taskId: string) => Promise<void>;
   compose: (text: string) => void;
   focusComposer: () => void;
   dismissError: () => void;
@@ -313,6 +315,28 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     [api, refreshTasks],
   );
 
+  const lookTask = useCallback(
+    async (taskId: string) => {
+      try {
+        await api.lookTask(taskId);
+      } catch {
+        // Not marked: the result stays "ready" in Tasks, which is the safe side.
+      }
+      await refreshTasks();
+      configRef.current.onDataChanged?.("tasks");
+    },
+    [api, refreshTasks],
+  );
+
+  // While the assistant has background work running, the lists are read again every half
+  // minute, so the countdown under her name and the Tasks panel follow the work without a turn.
+  const backgroundRunning = (tasks?.counts.background_running ?? 0) > 0;
+  useEffect(() => {
+    if (!backgroundRunning) return;
+    const timer = window.setInterval(() => void refreshTasks(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [backgroundRunning, refreshTasks]);
+
   const reload = useCallback(async () => {
     try {
       await loadConversation();
@@ -355,6 +379,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     loadOlder,
     refreshTasks,
     completeTask,
+    lookTask,
     compose,
     focusComposer,
     dismissError: () => setError(null),

@@ -10,7 +10,7 @@ import { useAssistant } from "../context";
  */
 export function TasksPill() {
   const { tasks, openTasks, config } = useAssistant();
-  const waiting = tasks?.counts.open_person ?? 0;
+  const waiting = (tasks?.counts.open_person ?? 0) + (tasks?.counts.results_ready ?? 0);
   const running = tasks?.counts.ada_in_progress ?? 0;
   const name = config.persona?.name ?? "Ada";
   const described = [

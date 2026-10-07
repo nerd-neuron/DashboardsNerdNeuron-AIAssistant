@@ -101,3 +101,41 @@ describe("FocusSwitchCard", () => {
     expect(screen.queryByRole("button", { name: /Open/ })).toBeNull();
   });
 });
+
+describe("ResultNoticeCard", () => {
+  it("offers Look now and Later, and settles on the choice", async () => {
+    const { ResultNoticeCard } = await import("../src/components/blocks/result-notice-card");
+    const onLook = vi.fn();
+    const onLater = vi.fn();
+    const block = {
+      type: "result_notice" as const,
+      task_id: "t1",
+      title: "Build the guest pool",
+      result: "240 people, 38 you know",
+      thread: { id: "th1", title: "Sponsor Ana's dinner" },
+      then_message: "Show me the result.",
+      ready_at: "2026-10-07T10:00:00Z",
+    };
+    render(<ResultNoticeCard block={block} onLater={onLater} onLook={onLook} />);
+    expect(screen.getByText("Build the guest pool")).toBeTruthy();
+    expect(screen.getByText("Sponsor Ana's dinner")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(onLater).toHaveBeenCalledWith(block);
+    expect(onLook).not.toHaveBeenCalled();
+    expect(screen.getByText("Kept in Tasks for later.")).toBeTruthy();
+  });
+});
+
+describe("the work line", () => {
+  it("says how long is left in plain words", async () => {
+    const { remainingLabel, secondsLeft } = await import("../src/components/work-line");
+    expect(remainingLabel(null)).toBe("");
+    expect(remainingLabel(0)).toBe("any moment now");
+    expect(remainingLabel(30)).toBe("under a minute");
+    expect(remainingLabel(12 * 60)).toBe("about 12 min");
+    expect(remainingLabel(95 * 60)).toBe("about 1 h 35 min");
+    const now = Date.parse("2026-10-07T10:00:00Z");
+    const task = { expected_at: "2026-10-07T10:20:00Z", remaining_seconds: 5 } as never;
+    expect(secondsLeft(task, now)).toBe(1200);
+  });
+});

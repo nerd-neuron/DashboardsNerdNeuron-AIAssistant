@@ -194,6 +194,11 @@ export class AssistantApi {
     return this.request(`/agent-mode/assistant/tasks/${taskId}/complete/`, { method: "POST", body: {} });
   }
 
+  /** "Look now" on a result notice: the result is seen; the answer says which thread to open. */
+  lookTask(taskId: string): Promise<{ status: string; thread_id: string | null; then_message: string }> {
+    return this.request(`/agent-mode/assistant/tasks/${taskId}/look/`, { method: "POST", body: {} });
+  }
+
   plan(eventId?: string | null): Promise<PlanPayload> {
     const query = eventId ? `?event=${encodeURIComponent(eventId)}` : "";
     return this.request(`/agent-mode/assistant/plan/${query}`);

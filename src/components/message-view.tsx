@@ -13,10 +13,12 @@ import type {
   ChecklistBlock,
   DocumentBlock,
   FocusSwitchBlock,
+  ResultNoticeBlock,
   QuestionsBlock,
   TableBlock,
 } from "../types";
 import { FocusSwitchCard } from "./blocks/focus-switch-card";
+import { ResultNoticeCard } from "./blocks/result-notice-card";
 import { QuestionCard } from "./blocks/question-card";
 import { ChecklistResult, DocumentResult, TableResult } from "./blocks/result-blocks";
 
@@ -70,10 +72,11 @@ export function MessageView({
   if (message.deleted) return null;
 
   if (isSystemLine(message)) {
-    // Coming back, and picking up a message that went unanswered, say nothing worth reading;
+    // Coming back, picking up a message that went unanswered, and the entry turn after a link
+    // (the person sees the assistant's first words, not why she spoke) say nothing worth reading;
     // a scheduled task coming due does.
     const reason = message.sender?.reason;
-    if (reason === "resume" || reason === "unanswered") return null;
+    if (reason === "resume" || reason === "unanswered" || reason === "entry") return null;
     if (/came back to Country Club|never got an answer/.test(message.content)) return null;
     const title = systemTitle(message.content);
     return (
@@ -104,6 +107,21 @@ export function MessageView({
             onAnswer={(answers, text) =>
               void assistant.answer(message, (block as QuestionsBlock).request_id, answers, text)
             }
+          />
+        );
+      case "result_notice":
+        return (
+          <ResultNoticeCard
+            block={block as ResultNoticeBlock}
+            disabled={assistant.busy}
+            key={key}
+            onLater={() => void assistant.refreshTasks()}
+            onLook={async (item) => {
+              await assistant.lookTask(item.task_id);
+              if (item.thread) await config.onFocusSwitch?.({ id: item.thread.id, title: item.thread.title });
+              if (item.then_message) await assistant.send(item.then_message);
+            }}
+            settled={settled}
           />
         );
       case "focus_switch":
