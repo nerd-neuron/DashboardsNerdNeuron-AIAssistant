@@ -2,13 +2,14 @@
 
 import { ChatStage, cn } from "@momentumworld/ui-react";
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
 import { AssistantMotionStyles } from "../motion";
 import { ApprovalCard } from "./blocks/approval-card";
 import { humanToolName } from "./message-view";
 import { AssistantHeader } from "./assistant-header";
+import { ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { AssistantTasksPanel } from "./tasks-panel";
@@ -30,14 +31,50 @@ export interface AssistantPaneProps {
 }
 
 /**
+ * How tall the floating chrome is, as two CSS variables on the pane — `--ada-head` (the
+ * portrait, the name, the work line) and `--ada-foot` (alerts, approvals, the Tasks pill and
+ * the composer). The conversation pads itself by them, so its first and last lines rest clear
+ * of the chrome and only what scrolls past an edge goes under it. Re-measured whenever either
+ * changes height: a work line appearing, an approval arriving, the text box growing.
+ */
+function useChromeHeights(replaced: boolean) {
+  const head = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const [heights, setHeights] = useState<{ head: number; foot: number } | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the footer comes and goes with `replaced`
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next = { head: head.current?.offsetHeight ?? 0, foot: foot.current?.offsetHeight ?? 0 };
+      setHeights((last) => (last && last.head === next.head && last.foot === next.foot ? last : next));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    if (head.current) observer.observe(head.current);
+    if (foot.current) observer.observe(foot.current);
+    return () => observer.disconnect();
+  }, [replaced]);
+  const style = heights
+    ? ({ "--ada-head": `${heights.head}px`, "--ada-foot": `${heights.foot}px` } as CSSProperties)
+    : undefined;
+  return { head, foot, style };
+}
+
+/**
  * The assistant. It fills its parent — the host decides where it sits — and it has no close,
  * hide or minimise control: the assistant is always open, because the page is worked through
  * it. What waits for the person's yes sits above the composer until they decide.
+ *
+ * The conversation fills the whole pane. Ada's portrait and the composer float over it, each
+ * with a deepening blur and a wash of the page colour behind it, so a message passing under
+ * either softens away instead of being cut off by a line.
  */
 export function AssistantPane({ variant = "docked", className, replace }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
+  const replaced = replace != null;
+  const chrome = useChromeHeights(replaced);
   return (
     <ChatStage
       aria-label={`Conversation with ${config.persona?.name ?? "Ada"}`}
@@ -45,55 +82,69 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
       data-slot="assistant-pane"
       data-variant={variant}
       role="region"
+      style={chrome.style}
     >
       <AssistantMotionStyles />
-      <AssistantHeader size={stage ? "lg" : "default"} />
-      {replace != null ? (
-        <div className="relative flex min-h-0 flex-1 flex-col" data-slot="assistant-replaced">
+      {replaced ? (
+        <div
+          className="absolute inset-0 flex min-h-0 flex-col"
+          data-slot="assistant-replaced"
+          // Below the portrait and below its blur's reach (`ChromeBackdrop`), as the conversation is.
+          style={{ paddingTop: "calc(var(--ada-head, 8rem) + 1.5rem)" }}
+        >
           {replace}
         </div>
       ) : null}
-      <div className={cn("relative flex min-h-0 flex-1 flex-col", replace != null && "hidden")}>
+      <div className={cn("absolute inset-0 flex min-h-0 flex-col", replaced && "hidden")}>
         <MessageList centered={stage} />
       </div>
-      {replace == null && (error || assistant.loadFailed) ? (
-        <div
-          className={cn(
-            "relative z-20 mx-3 mb-2 flex items-start gap-2 rounded-xl border border-destructive/24 bg-destructive/8 px-3 py-2 text-destructive-foreground text-sm",
-            stage && "mx-auto w-full max-w-[42rem]",
-          )}
-          data-ada-enter="quiet"
-          role="alert"
-        >
-          <span className="min-w-0 flex-1">
-            {assistant.loadFailed ? "Your conversation didn't load." : error}
-          </span>
-          {assistant.loadFailed ? (
-            <button className="cursor-pointer font-medium underline underline-offset-2" onClick={assistant.retry} type="button">
-              Try again
-            </button>
-          ) : (
-            <button aria-label="Dismiss" className="cursor-pointer" onClick={assistant.dismissError} type="button">
-              <XIcon aria-hidden className="size-4" />
-            </button>
-          )}
-        </div>
-      ) : null}
-      {replace == null && approvals.length ? (
-        <div className={cn("relative z-20 flex flex-col gap-2 px-3 pb-2", stage && "mx-auto w-full max-w-[42rem] px-4 sm:px-6")}>
-          {approvals.map((approval) => (
-            <div data-ada-enter="card" key={approval.id}>
-            <ApprovalCard
-              approval={approval}
-              disabled={busy}
-              label={config.describeApproval?.(approval) ?? humanToolName(approval.tool_name)}
-              onResolve={(approve) => void assistant.resolveApproval(approval.id, approve)}
-            />
+      <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
+        <ChromeBackdrop side="top" />
+        <AssistantHeader size={stage ? "lg" : "default"} />
+      </div>
+      {replaced ? null : (
+        <div className="absolute inset-x-0 bottom-0 z-20" data-slot="assistant-foot" ref={chrome.foot}>
+          <ChromeBackdrop side="bottom" />
+          {error || assistant.loadFailed ? (
+            <div
+              className={cn(
+                "relative mx-3 mb-2 flex items-start gap-2 rounded-xl border border-destructive/24 bg-destructive/8 px-3 py-2 text-destructive-foreground text-sm",
+                stage && "mx-auto w-full max-w-[42rem]",
+              )}
+              data-ada-enter="quiet"
+              role="alert"
+            >
+              <span className="min-w-0 flex-1">
+                {assistant.loadFailed ? "Your conversation didn't load." : error}
+              </span>
+              {assistant.loadFailed ? (
+                <button className="cursor-pointer font-medium underline underline-offset-2" onClick={assistant.retry} type="button">
+                  Try again
+                </button>
+              ) : (
+                <button aria-label="Dismiss" className="cursor-pointer" onClick={assistant.dismissError} type="button">
+                  <XIcon aria-hidden className="size-4" />
+                </button>
+              )}
             </div>
-          ))}
+          ) : null}
+          {approvals.length ? (
+            <div className={cn("relative flex flex-col gap-2 px-3 pb-2", stage && "mx-auto w-full max-w-[42rem] px-4 sm:px-6")}>
+              {approvals.map((approval) => (
+                <div data-ada-enter="card" key={approval.id}>
+                  <ApprovalCard
+                    approval={approval}
+                    disabled={busy}
+                    label={config.describeApproval?.(approval) ?? humanToolName(approval.tool_name)}
+                    onResolve={(approve) => void assistant.resolveApproval(approval.id, approve)}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <Composer centered={stage} />
         </div>
-      ) : null}
-      {replace == null ? <Composer centered={stage} /> : null}
+      )}
       <AssistantTasksPanel />
     </ChatStage>
   );

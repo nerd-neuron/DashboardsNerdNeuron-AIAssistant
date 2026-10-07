@@ -16,7 +16,7 @@ export function AssistantHeader({ size = "default" }: { size?: "sm" | "default" 
   const { config, busy, openTasks } = useAssistant();
   const name = config.persona?.name ?? "Ada";
   return (
-    <header className="relative z-20 flex shrink-0 flex-col items-center px-4 pt-4 pb-2" data-slot="assistant-header">
+    <header className="relative flex shrink-0 flex-col items-center px-4 pt-4 pb-2" data-slot="assistant-header">
       <ChatPersona
         busy={busy}
         media={<PersonaMedia busy={busy} persona={config.persona} />}

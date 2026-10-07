@@ -121,7 +121,13 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
 - **Under every bubble, its time** ("09:05"), "Sending…" until the server has it, and under an
   answer how long it took ("09:05 · 8.4 s") — never under half a second, which is a line written
   with its question rather than an answer. Activity chips spin while their tool runs.
-- **The thread softens at both edges** — a gradual blur under the portrait and above the composer.
+- **The portrait and the composer float over the conversation.** The thread fills the whole pane
+  and scrolls under both; behind each the conversation is frosted (a blur and a wash of the page
+  colour) and a band past its edge carries the blur off gradually, so a line softens away instead
+  of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
+  conversation pads itself by, so its first and newest lines always rest clear. Needs
+  `@momentumworld/ui-react` 0.19.1+, whose composer starts at one line even when it mounts in a
+  pane that is still opening.
 - **The view stays glued to the bottom** while the person is there (opening there instantly, no
   chasing scroll), stays put once they scroll up, and offers **Latest** when something new arrives.
 - The composer is never greyed out while she answers; Send waits for her turn to end.

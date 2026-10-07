@@ -40,7 +40,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
 
   return (
     <div
-      className={centered ? "relative z-20 mx-auto w-full max-w-[42rem] px-4 pb-4 sm:px-6" : "relative z-20 px-3 pb-3"}
+      className={centered ? "relative mx-auto w-full max-w-[42rem] px-4 pb-4 sm:px-6" : "relative px-3 pb-3"}
       data-busy={busy ? "" : undefined}
       data-slot="assistant-composer"
     >

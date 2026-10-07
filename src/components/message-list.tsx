@@ -9,7 +9,6 @@ import { useSmoothText, useStickToBottom } from "../motion";
 import { isSystemLine, unansweredIndex } from "../state/messages";
 import type { AssistantMessage } from "../types";
 import { AssistantOpeningView } from "./opening";
-import { GradualBlur } from "./gradual-blur";
 import { MessageView, humanToolName } from "./message-view";
 
 type Enter = "user" | "assistant" | "card" | "quiet";
@@ -203,13 +202,15 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ChatMessages aria-busy={busy} aria-live="polite" autoScroll={false} className="scroll-auto gap-0 p-0" role="log">
         <div
-          className={cn(
-            "flex flex-col",
-            // As much room at each end as its blur is tall: the newest line always sits clear of the
-            // composer's blur, and only what scrolls past an edge softens.
-            centered ? "mx-auto w-full max-w-[42rem] gap-4 px-4 pt-12 pb-16 sm:px-6" : "gap-3.5 px-4 pt-12 pb-16",
-          )}
+          className={cn("flex flex-col", centered ? "mx-auto w-full max-w-[42rem] gap-4 px-4 sm:px-6" : "gap-3.5 px-4")}
           ref={setContent}
+          // The pane's portrait and composer float over the conversation (`--ada-head`,
+          // `--ada-foot`, measured by the pane). Room for each plus their blur's reach, so the
+          // first and newest lines rest clear and only what scrolls past an edge softens.
+          style={{
+            paddingTop: "calc(var(--ada-head, 8rem) + 1.5rem)",
+            paddingBottom: "calc(var(--ada-foot, 7rem) + 1.5rem)",
+          }}
         >
           {hasMore ? (
             <button
@@ -254,12 +255,11 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
           ) : null}
         </div>
       </ChatMessages>
-      {/* The thread softens as it passes under the portrait and under the composer. */}
-      <GradualBlur curve="bezier" divCount={5} height="2.75rem" position="top" strength={1.6} zIndex={5} />
-      <GradualBlur curve="bezier" divCount={5} height="3.25rem" position="bottom" strength={1.8} zIndex={5} />
       {behind ? (
         <button
-          className="absolute bottom-4 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover px-3 py-1.5 text-xs shadow-md transition-colors hover:bg-accent"
+          // Just above the floating composer, not behind it.
+          style={{ bottom: "calc(var(--ada-foot, 7rem) + 0.75rem)" }}
+          className="absolute left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover px-3 py-1.5 text-xs shadow-md transition-colors hover:bg-accent"
           data-ada-latest=""
           onClick={() => toBottom(true)}
           type="button"

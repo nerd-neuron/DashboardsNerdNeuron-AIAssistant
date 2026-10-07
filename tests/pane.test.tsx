@@ -1,0 +1,82 @@
+import { render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+const api = {
+  conversation: vi.fn(async () => ({
+    conversation_id: "c-1",
+    conversation: { id: "c-1", last_seq: 0 },
+    messages: [],
+    has_more: false,
+  })),
+  resume: vi.fn(async () => ({ status: "success", ran: false })),
+  resumeTurn: vi.fn(),
+  tasks: vi.fn(async () => null),
+  sendMessage: vi.fn(),
+  resolveApproval: vi.fn(),
+  completeTask: vi.fn(),
+  socketUrl: vi.fn(async () => null),
+};
+
+vi.mock("../src/api/client", () => ({
+  AssistantApi: vi.fn(() => api),
+  AssistantApiError: class extends Error {},
+}));
+vi.mock("../src/api/realtime", () => ({
+  AssistantRealtime: vi.fn(() => ({ connect: vi.fn(async () => undefined), close: vi.fn() })),
+}));
+
+import { AssistantPane } from "../src/components/assistant-pane";
+import { AssistantProvider } from "../src/context";
+import type { AssistantConfig } from "../src/types";
+
+const config: AssistantConfig = { clientId: "agm_x", apiBaseUrl: "http://api", getAccessToken: () => "t" };
+
+function pane(replace?: React.ReactNode) {
+  const { container } = render(
+    <AssistantProvider config={config}>
+      <AssistantPane replace={replace} />
+    </AssistantProvider>,
+  );
+  return container.querySelector<HTMLElement>("[data-slot='assistant-pane']") as HTMLElement;
+}
+
+describe("the pane's chrome floats over the conversation", () => {
+  it("puts Ada's header and the composer in floating chrome, each frosted, with a fading band past its edge", async () => {
+    const root = pane();
+    const head = root.querySelector("[data-slot='assistant-head']") as HTMLElement;
+    const foot = root.querySelector("[data-slot='assistant-foot']") as HTMLElement;
+    expect(head.querySelector("[data-slot='assistant-header']")).not.toBeNull();
+    expect(foot.querySelector("[data-slot='assistant-composer']")).not.toBeNull();
+    for (const [chrome, side] of [
+      [head, "top"],
+      [foot, "bottom"],
+    ] as const) {
+      const frost = chrome.querySelector<HTMLElement>("[data-slot='assistant-chrome-frost']");
+      expect(frost?.dataset.side).toBe(side);
+      // The frost runs past where it is seen and a mask ends it: Chrome's backdrop blur thins at an
+      // element's edge, and that edge must never be on screen.
+      expect(frost?.style.maskImage).toContain("transparent");
+      expect(chrome.querySelector("[data-slot='assistant-chrome-fade'] [data-slot='assistant-edge-blur']")).not.toBeNull();
+    }
+    // The conversation fills the pane, under both.
+    expect(head.contains(root.querySelector("[data-slot='chat-messages']"))).toBe(false);
+    await waitFor(() => expect(root.style.getPropertyValue("--ada-head")).not.toBe(""));
+    expect(root.style.getPropertyValue("--ada-foot")).not.toBe("");
+  });
+
+  it("pads the conversation by the chrome's measured height, so the first and newest lines rest clear of it", () => {
+    const root = pane();
+    const content = root.querySelector("[data-slot='chat-messages'] > div") as HTMLElement;
+    expect(content.style.paddingTop).toContain("var(--ada-head");
+    expect(content.style.paddingBottom).toContain("var(--ada-foot");
+  });
+
+  it("starts a host's scripted opening below the header and its blur, and draws no composer under it", () => {
+    const root = pane(<p>Are you Nina?</p>);
+    const replaced = root.querySelector("[data-slot='assistant-replaced']") as HTMLElement;
+    expect(replaced.textContent).toBe("Are you Nina?");
+    expect(replaced.style.paddingTop).toContain("var(--ada-head");
+    expect(replaced.style.paddingTop).toContain("1.5rem");
+    expect(root.querySelector("[data-slot='assistant-foot']")).toBeNull();
+  });
+});
