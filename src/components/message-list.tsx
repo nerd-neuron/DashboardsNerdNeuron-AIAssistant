@@ -9,6 +9,7 @@ import { useSmoothText, useStickToBottom } from "../motion";
 import { isSystemLine, unansweredIndex } from "../state/messages";
 import type { AssistantMessage } from "../types";
 import { AssistantOpeningView } from "./opening";
+import { CHROME_REACH } from "./chrome-backdrop";
 import { MessageView, humanToolName } from "./message-view";
 
 type Enter = "user" | "assistant" | "card" | "quiet";
@@ -22,6 +23,13 @@ function dayOf(iso: string): string {
   if (date.toDateString() === today.toDateString()) return "Today";
   if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
   return date.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+}
+
+/** A row that would draw nothing at all: a tool's result with no card, a turn's step with no words. */
+function drawsNothing(message: AssistantMessage): boolean {
+  if (message.blocks?.length) return false;
+  if (message.role === "tool") return true;
+  return message.role === "assistant" && !message.content;
 }
 
 /** For each message: is there a later line from the person? (Its cards are answered.) */
@@ -198,6 +206,8 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
     if (lastOwn) toBottom();
   }, [lastOwn, toBottom]);
 
+  // The day chip goes where the day changes among the rows actually drawn.
+  let lastDay = "";
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <ChatMessages aria-busy={busy} aria-live="polite" autoScroll={false} className="scroll-auto gap-0 p-0" role="log">
@@ -208,8 +218,8 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
           // `--ada-foot`, measured by the pane). Room for each plus their blur's reach, so the
           // first and newest lines rest clear and only what scrolls past an edge softens.
           style={{
-            paddingTop: "calc(var(--ada-head, 8rem) + 1.5rem)",
-            paddingBottom: "calc(var(--ada-foot, 7rem) + 1.5rem)",
+            paddingTop: `calc(var(--ada-head, 8rem) + ${CHROME_REACH})`,
+            paddingBottom: `calc(var(--ada-foot, 7rem) + ${CHROME_REACH})`,
           }}
         >
           {hasMore ? (
@@ -223,9 +233,13 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
           ) : null}
           {empty ? <AssistantOpeningView /> : null}
           {messages.map((message, index) => {
+            // A tool's result with nothing to draw, or a turn's silent step, takes no room: as an
+            // empty row it still took the list's gap, and three searches left a hole under the reply.
+            if (drawsNothing(message)) return null;
             const key = keyOf(message);
             const day = dayOf(message.created_at);
-            const showDay = day && (index === 0 || dayOf(messages[index - 1].created_at) !== day);
+            const showDay = day && day !== lastDay;
+            lastDay = day || lastDay;
             return (
               <div
                 className="flex flex-col gap-2"

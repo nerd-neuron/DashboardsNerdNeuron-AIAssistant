@@ -1,55 +1,51 @@
 "use client";
 
-import type { CSSProperties } from "react";
-
 import { GradualBlur } from "./gradual-blur";
 
 /**
- * Beyond the visible frost, how far the frost's own box runs on. Chrome's backdrop blur thins
- * out toward the edges of the element that carries it — within about a blur radius and a half,
- * the content behind shows through unblurred (it did: the line under Ada's tagline read
- * sharply). So the box runs past where it is seen and a mask ends it, and the thin edge is
- * never on screen.
+ * How far past the chrome the blur reaches into the conversation. The conversation pads itself
+ * by the chrome's height plus this, so its first and newest lines rest where nothing blurs them.
  */
-const OVERRUN = "1.5rem";
+export const CHROME_REACH = "2rem";
+
+/**
+ * How far the blur starts beyond the pane's own edge, where the pane clips it. Chrome thins a
+ * backdrop blur toward the edges of the element that carries it; starting off-screen keeps that
+ * thin edge out of sight, so what passes under Ada's portrait is blurred right to the top.
+ */
+const OVERRUN = "3rem";
 
 /**
  * What sits behind the chrome that floats over the conversation — Ada's portrait and name at
- * the top, the composer at the bottom. The conversation fills the whole pane and scrolls under
- * both. Behind the chrome itself the conversation is frosted evenly (a blur and a wash of the
- * page colour), so her name and the text box always read cleanly; across a band `reach` deep
- * past the chrome's edge the frost fades out and a blur that thins with distance carries it off
- * (`GradualBlur`), so a line passing under either softens away instead of meeting a hard edge.
- * Never takes the pointer.
+ * the top, the composer at the bottom: a gradual blur (`GradualBlur`) that is deepest at the
+ * pane's edge and thins out `CHROME_REACH` past the chrome, with a wash of the page colour along
+ * the same gradient so her name and the text box read cleanly over whatever is under them. The
+ * wash is solid through the overrun and the pane's very edge: the pane clips what the blur can
+ * sample, so the last few pixels inside it blur thinly whatever the overrun, and only the wash
+ * hides that. No flat frosted panel: the whole of it is a gradient. Never takes the pointer.
  */
-export function ChromeBackdrop({ side, reach = "1.5rem" }: { side: "top" | "bottom"; reach?: string }) {
+export function ChromeBackdrop({ side }: { side: "top" | "bottom" }) {
   const top = side === "top";
-  const mask = `linear-gradient(${top ? "to bottom" : "to top"}, black calc(100% - ${reach} - ${OVERRUN}), transparent calc(100% - ${OVERRUN}))`;
-  const frost: CSSProperties = {
-    // Past the pane's own edge (clipped there) and past the band, so neither edge thins out.
-    [top ? "top" : "bottom"]: `calc(-1 * ${OVERRUN})`,
-    [top ? "bottom" : "top"]: `calc(-1 * (${reach} + ${OVERRUN}))`,
-    maskImage: mask,
-    WebkitMaskImage: mask,
-  };
   return (
-    <>
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 -z-10"
+      data-side={side}
+      data-slot="assistant-chrome-blur"
+      style={
+        top
+          ? { top: `calc(-1 * ${OVERRUN})`, bottom: `calc(-1 * ${CHROME_REACH})` }
+          : { bottom: `calc(-1 * ${OVERRUN})`, top: `calc(-1 * ${CHROME_REACH})` }
+      }
+    >
+      <GradualBlur curve="ease-out" divCount={8} height="100%" position={side} strength={3} zIndex={0} />
       <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -z-10 bg-page-bg/75 backdrop-blur-md"
-        data-side={side}
-        data-slot="assistant-chrome-frost"
-        style={frost}
+        className={
+          top
+            ? "absolute inset-0 bg-linear-to-b from-page-bg from-[3rem] via-page-bg/55 via-55% to-transparent"
+            : "absolute inset-0 bg-linear-to-t from-page-bg from-[3rem] via-page-bg/55 via-55% to-transparent"
+        }
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -z-10"
-        data-side={side}
-        data-slot="assistant-chrome-fade"
-        style={top ? { top: "100%", height: reach } : { bottom: "100%", height: reach }}
-      >
-        <GradualBlur curve="bezier" divCount={5} height="100%" position={side} strength={1.8} zIndex={0} />
-      </div>
-    </>
+    </div>
   );
 }

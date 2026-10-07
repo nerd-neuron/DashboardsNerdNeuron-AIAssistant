@@ -41,7 +41,7 @@ function pane(replace?: React.ReactNode) {
 }
 
 describe("the pane's chrome floats over the conversation", () => {
-  it("puts Ada's header and the composer in floating chrome, each frosted, with a fading band past its edge", async () => {
+  it("puts Ada's header and the composer in floating chrome, each over a gradual blur", async () => {
     const root = pane();
     const head = root.querySelector("[data-slot='assistant-head']") as HTMLElement;
     const foot = root.querySelector("[data-slot='assistant-foot']") as HTMLElement;
@@ -51,12 +51,13 @@ describe("the pane's chrome floats over the conversation", () => {
       [head, "top"],
       [foot, "bottom"],
     ] as const) {
-      const frost = chrome.querySelector<HTMLElement>("[data-slot='assistant-chrome-frost']");
-      expect(frost?.dataset.side).toBe(side);
-      // The frost runs past where it is seen and a mask ends it: Chrome's backdrop blur thins at an
-      // element's edge, and that edge must never be on screen.
-      expect(frost?.style.maskImage).toContain("transparent");
-      expect(chrome.querySelector("[data-slot='assistant-chrome-fade'] [data-slot='assistant-edge-blur']")).not.toBeNull();
+      const blur = chrome.querySelector<HTMLElement>("[data-slot='assistant-chrome-blur']");
+      expect(blur?.dataset.side).toBe(side);
+      // A gradual blur, not a flat frosted panel — and it starts beyond the pane's edge, where
+      // Chrome's thinning edge of a backdrop blur is clipped out of sight.
+      expect(blur?.querySelector("[data-slot='assistant-edge-blur']")).not.toBeNull();
+      expect(blur?.style.getPropertyValue(side)).toMatch(/^calc\(-/);
+      expect(chrome.querySelector(".backdrop-blur-md")).toBeNull();
     }
     // The conversation fills the pane, under both.
     expect(head.contains(root.querySelector("[data-slot='chat-messages']"))).toBe(false);
@@ -76,7 +77,7 @@ describe("the pane's chrome floats over the conversation", () => {
     const replaced = root.querySelector("[data-slot='assistant-replaced']") as HTMLElement;
     expect(replaced.textContent).toBe("Are you Nina?");
     expect(replaced.style.paddingTop).toContain("var(--ada-head");
-    expect(replaced.style.paddingTop).toContain("1.5rem");
+    expect(replaced.style.paddingTop).toContain("2rem");
     expect(root.querySelector("[data-slot='assistant-foot']")).toBeNull();
   });
 });

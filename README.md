@@ -95,7 +95,7 @@ scroll through it.
 | From the backend | Drawn as |
 |---|---|
 | assistant text | a bubble, markdown |
-| tool calls | activity chips (`describeTool` names them) |
+| tool calls | one pill on the time line ("3 tools"); pressed, the list above the message, repeats grouped (`describeTool` names them) |
 | `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
 | pending approvals (write tools) | an approval card above the composer: Approve / Not now |
 | `focus_switch` (`propose_event_switch`, `open_thread`) | "You're on A — this is about B." Open B / Stay on A |
@@ -120,11 +120,14 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
   word at a time at a steady pace.
 - **Under every bubble, its time** ("09:05"), "Sending…" until the server has it, and under an
   answer how long it took ("09:05 · 8.4 s") — never under half a second, which is a line written
-  with its question rather than an answer. Activity chips spin while their tool runs.
+  with its question rather than an answer. What she used is one pill on that line — "3 tools", a
+  spinner while any runs — and pressing it lists them above the message, three identical searches
+  as one row ("×3"). The question card and the switch card are not counted: the card is the act.
+  A tool's result with nothing to draw takes no room in the list.
 - **The portrait and the composer float over the conversation.** The thread fills the whole pane
-  and scrolls under both; behind each the conversation is frosted (a blur and a wash of the page
-  colour) and a band past its edge carries the blur off gradually, so a line softens away instead
-  of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
+  and scrolls under both; behind each is a gradual blur, deepest at the pane's edge and thinning
+  out a little past the chrome, with a wash of the page colour along the same gradient — no flat
+  frosted panel — so a line softens away instead of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
   conversation pads itself by, so its first and newest lines always rest clear. Needs
   `@momentumworld/ui-react` 0.19.1+, whose composer starts at one line even when it mounts in a
   pane that is still opening.

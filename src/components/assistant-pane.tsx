@@ -9,7 +9,7 @@ import { AssistantMotionStyles } from "../motion";
 import { ApprovalCard } from "./blocks/approval-card";
 import { humanToolName } from "./message-view";
 import { AssistantHeader } from "./assistant-header";
-import { ChromeBackdrop } from "./chrome-backdrop";
+import { CHROME_REACH, ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { AssistantTasksPanel } from "./tasks-panel";
@@ -90,7 +90,7 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
           className="absolute inset-0 flex min-h-0 flex-col"
           data-slot="assistant-replaced"
           // Below the portrait and below its blur's reach (`ChromeBackdrop`), as the conversation is.
-          style={{ paddingTop: "calc(var(--ada-head, 8rem) + 1.5rem)" }}
+          style={{ paddingTop: `calc(var(--ada-head, 8rem) + ${CHROME_REACH})` }}
         >
           {replace}
         </div>
