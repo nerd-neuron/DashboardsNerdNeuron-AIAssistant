@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 
 /* ------------------------------------------------------------------ wire types */
 
+import type { CardBlock } from "./types-cards";
+
+export type * from "./types-cards";
+
 export type AssistantRole = "user" | "assistant" | "tool";
 
 /** Who wrote a user-role line. `source: "system"` is Ada's own schedule (a task that came due). */
@@ -51,6 +55,8 @@ export interface DocumentBlock {
 export interface QuestionOption {
   label: string;
   description?: string;
+  /** The assistant's recommendation: drawn first with a mark. */
+  recommended?: boolean;
 }
 
 export interface AssistantQuestion {
@@ -115,6 +121,7 @@ export type AssistantBlock =
   | ResultNoticeBlock
   | TasksChangedBlock
   | PlanChangedBlock
+  | CardBlock
   | { type: string; [key: string]: unknown };
 
 export interface AssistantMessage {

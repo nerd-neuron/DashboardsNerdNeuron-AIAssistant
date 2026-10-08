@@ -11,14 +11,29 @@ import { messageClock, replyDuration } from "../message-time";
 import { isSystemLine } from "../state/messages";
 import type {
   AssistantMessage,
+  CardReply,
   ChecklistBlock,
   DocumentBlock,
+  EarningsBlock,
+  FactsBlock,
   FocusSwitchBlock,
+  OfferBlock,
+  PeopleBlock,
+  ProfileBlock,
+  RepliesBlock,
   ResultNoticeBlock,
   QuestionsBlock,
   TableBlock,
+  UploadBlock,
 } from "../types";
+import { CardReplies } from "./blocks/card-replies";
+import { EarningsCard } from "./blocks/earnings-card";
+import { FactsCard } from "./blocks/facts-card";
 import { FocusSwitchCard } from "./blocks/focus-switch-card";
+import { OfferCard } from "./blocks/offer-card";
+import { PeopleCard } from "./blocks/people-card";
+import { ProfileCard } from "./blocks/profile-card";
+import { UploadCard } from "./blocks/upload-card";
 import { ResultNoticeCard } from "./blocks/result-notice-card";
 import { QuestionCard } from "./blocks/question-card";
 import { ChecklistResult, DocumentResult, TableResult } from "./blocks/result-blocks";
@@ -89,11 +104,44 @@ export function MessageView({
     );
   }
 
+  // A reply under a card is the person speaking: sent as their message, or — "Add a note" —
+  // put in the composer for them to finish.
+  const reply = (item: CardReply) => {
+    if (item.action === "compose") {
+      assistant.setDraft(item.text ?? "");
+      assistant.focusComposer();
+      return;
+    }
+    void assistant.send(item.text ?? item.label);
+  };
+  const cardProps = { disabled: assistant.busy, onReply: reply, settled };
+
   // What a message draws besides its words: a tool's result, or a card an assistant's line carries
   // (a scripted opening's next step). Blocks never reach the model; only the person sees them.
   const blocks = (message.blocks ?? []).map((block, index) => {
     const key = `${message.id}-${index}`;
     switch (block.type) {
+      case "profile":
+        return <ProfileCard block={block as ProfileBlock} key={key} {...cardProps} />;
+      case "facts":
+        return <FactsCard block={block as FactsBlock} key={key} {...cardProps} />;
+      case "offer":
+        return <OfferCard block={block as OfferBlock} key={key} {...cardProps} />;
+      case "earnings":
+        return <EarningsCard block={block as EarningsBlock} key={key} {...cardProps} />;
+      case "people":
+        return <PeopleCard block={block as PeopleBlock} key={key} {...cardProps} />;
+      case "upload":
+        return (
+          <UploadCard
+            block={block as UploadBlock}
+            key={key}
+            onFiles={(files) => void assistant.send(`Here is ${files.map((file) => file.name).join(", ")}.`, { files })}
+            {...cardProps}
+          />
+        );
+      case "replies":
+        return <CardReplies key={key} replies={block as RepliesBlock} {...cardProps} />;
       case "table":
         return <TableResult block={block as TableBlock} key={key} />;
       case "document":

@@ -7,7 +7,18 @@ import { CheckIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
  * Tools whose whole result is a card in the conversation: the question card, the "open the other
  * dinner?" card. The card is what she did; counting it as "1 tool" on the line above says it twice.
  */
-export const DRAWN_AS_CARDS = new Set(["ask_user_question", "propose_event_switch", "open_thread"]);
+export const DRAWN_AS_CARDS = new Set([
+  "ask_user_question",
+  "propose_event_switch",
+  "open_thread",
+  "show_profile",
+  "show_facts",
+  "show_offer",
+  "show_earnings",
+  "show_people",
+  "request_upload",
+  "offer_replies",
+]);
 
 export interface ToolActivityItem {
   id: string;

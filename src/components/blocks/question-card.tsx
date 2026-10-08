@@ -1,10 +1,10 @@
 "use client";
 
 import { ChatChoice, ChatChoices, ChatReply, Input } from "@momentumworld/ui-react";
-import { PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import type { AssistantQuestion, QuestionAnswers, QuestionsBlock } from "../../types";
+import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
@@ -23,11 +23,20 @@ export function answerText(questions: AssistantQuestion[], answers: QuestionAnsw
   return lines.join("\n");
 }
 
+/** Options with a line under them are drawn as rows (the demo's described options); bare ones as chips. */
+function describes(question: AssistantQuestion): boolean {
+  return question.options.some((option) => Boolean(option.description));
+}
+
 /**
  * The assistant's questions as options (the wiki's front-end rule: single choice, multi-select,
  * or a question card of 2–4 at once; recommended first; always "Other…"). A single one-choice
  * question answers on the tap; otherwise the person picks and presses Continue. "Other…" is a
  * dashed `+ Add` chip that opens an inline field and becomes a chip of their own words.
+ *
+ * Two or more questions sit side by side where there is room — the demo's question grid —
+ * and an option with a description is a full row with a radio or check mark before it, so
+ * what each choice means is read with it.
  */
 export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const answered = block.answers ?? null;
@@ -71,77 +80,113 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     (question) => (picked[question.id]?.length ?? 0) > 0 || Boolean(others[question.id]),
   );
 
+  const several = block.questions.length > 1;
+
   return (
     <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-slot="assistant-questions">
-      {block.questions.map((question) => {
-        const chosen = answered?.[question.id];
-        const selected = chosen ? [...chosen.selected, ...(chosen.other ? [chosen.other] : [])] : picked[question.id] ?? [];
-        const own = others[question.id];
-        return (
-          <fieldset className="flex flex-col gap-2" key={question.id}>
-            <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
-            <ChatChoices multiple={Boolean(question.multi_select)}>
-              {question.options.map((option) => (
-                <ChatChoice
-                  disabled={Boolean(answered) || sent || disabled}
-                  key={option.label}
-                  onClick={() => toggle(question, option.label)}
-                  selected={selected.includes(option.label)}
-                  title={option.description || undefined}
+      <div className={several ? "grid gap-5 sm:grid-cols-2" : "flex flex-col gap-4"} data-slot="assistant-questions-grid">
+        {block.questions.map((question) => {
+          const chosen = answered?.[question.id];
+          const selected = chosen ? [...chosen.selected, ...(chosen.other ? [chosen.other] : [])] : (picked[question.id] ?? []);
+          const own = others[question.id];
+          const locked = Boolean(answered) || sent || disabled;
+          const rows = describes(question);
+          const addField =
+            !answered && !sent && question.allow_other !== false && !own ? (
+              adding === question.id ? (
+                <form
+                  className="flex items-center gap-1.5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const value = typed.trim();
+                    if (!value) return;
+                    const updated = { ...others, [question.id]: value };
+                    setOthers(updated);
+                    setAdding(null);
+                    setTyped("");
+                    if (single) {
+                      submit({ [question.id]: { selected: [], other: value } });
+                    }
+                  }}
                 >
-                  {option.label}
-                </ChatChoice>
-              ))}
-              {own ? (
-                <ChatChoice onClick={() => setOthers({ ...others, [question.id]: "" })} selected>
-                  {own}
-                </ChatChoice>
-              ) : null}
-              {!answered && !sent && question.allow_other !== false && !own ? (
-                adding === question.id ? (
-                  <form
-                    className="flex items-center gap-1.5"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const value = typed.trim();
-                      if (!value) return;
-                      const updated = { ...others, [question.id]: value };
-                      setOthers(updated);
-                      setAdding(null);
-                      setTyped("");
-                      if (single) {
-                        submit({ [question.id]: { selected: [], other: value } });
-                      }
+                  <Input
+                    aria-label={`Your own answer to: ${question.question}`}
+                    autoFocus
+                    className={rows ? "h-9 w-full rounded-xl" : "h-8 w-44 rounded-full"}
+                    onChange={(event) => setTyped(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setAdding(null);
                     }}
-                  >
-                    <Input
-                      aria-label={`Your own answer to: ${question.question}`}
-                      autoFocus
-                      className="h-8 w-44 rounded-full"
-                      onChange={(event) => setTyped(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") setAdding(null);
-                      }}
-                      placeholder="Your answer…"
-                      value={typed}
+                    placeholder="Your answer…"
+                    value={typed}
+                  />
+                </form>
+              ) : (
+                <button
+                  className={
+                    rows
+                      ? "flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-border border-dashed px-3.5 py-2.5 text-left text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+                      : "inline-flex cursor-pointer items-center gap-1 rounded-full border border-border border-dashed px-3 py-1.5 text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+                  }
+                  disabled={disabled}
+                  onClick={() => setAdding(question.id)}
+                  type="button"
+                >
+                  <PlusIcon aria-hidden className="size-3.5" />
+                  Add
+                </button>
+              )
+            ) : null;
+          return (
+            <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
+              <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
+              {rows ? (
+                <div className="flex flex-col gap-1.5" data-multiple={question.multi_select ? "" : undefined} data-slot="assistant-question-rows" role="group">
+                  {question.options.map((option) => (
+                    <OptionRow
+                      disabled={locked}
+                      key={option.label}
+                      multiple={Boolean(question.multi_select)}
+                      onClick={() => toggle(question, option.label)}
+                      option={option}
+                      selected={selected.includes(option.label)}
                     />
-                  </form>
-                ) : (
-                  <button
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border border-dashed px-3 py-1.5 text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-                    disabled={disabled}
-                    onClick={() => setAdding(question.id)}
-                    type="button"
-                  >
-                    <PlusIcon aria-hidden className="size-3.5" />
-                    Add
-                  </button>
-                )
-              ) : null}
-            </ChatChoices>
-          </fieldset>
-        );
-      })}
+                  ))}
+                  {own ? (
+                    <OptionRow
+                      multiple={Boolean(question.multi_select)}
+                      onClick={() => setOthers({ ...others, [question.id]: "" })}
+                      option={{ label: own, description: "Your own" }}
+                      selected
+                    />
+                  ) : null}
+                  {addField}
+                </div>
+              ) : (
+                <ChatChoices multiple={Boolean(question.multi_select)}>
+                  {question.options.map((option) => (
+                    <ChatChoice
+                      disabled={locked}
+                      key={option.label}
+                      onClick={() => toggle(question, option.label)}
+                      selected={selected.includes(option.label)}
+                      title={option.description || undefined}
+                    >
+                      {option.label}
+                    </ChatChoice>
+                  ))}
+                  {own ? (
+                    <ChatChoice onClick={() => setOthers({ ...others, [question.id]: "" })} selected>
+                      {own}
+                    </ChatChoice>
+                  ) : null}
+                  {addField}
+                </ChatChoices>
+              )}
+            </fieldset>
+          );
+        })}
+      </div>
       {!answered && !sent && !single ? (
         <div className="flex justify-end">
           <ChatReply disabled={!ready || disabled} onClick={() => submit(collect())} variant="primary">
@@ -150,5 +195,52 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** One described option: a radio or check mark, the label, and one line on what picking it means. */
+function OptionRow({
+  option,
+  selected,
+  multiple,
+  onClick,
+  disabled,
+}: {
+  option: QuestionOption;
+  selected: boolean;
+  multiple: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      aria-pressed={selected}
+      className={`grid w-full cursor-pointer grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-3 rounded-xl border px-3.5 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-150 disabled:pointer-events-none disabled:opacity-60 ${
+        selected ? "border-primary bg-primary/6 ring-1 ring-primary" : "border-border bg-background hover:border-primary/32 hover:bg-accent/40"
+      }`}
+      data-selected={selected ? "" : undefined}
+      data-slot="assistant-question-option"
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      <span
+        aria-hidden
+        className={`mt-0.5 flex size-4.5 items-center justify-center border-[1.5px] ${multiple ? "rounded-[5px]" : "rounded-full"} ${
+          selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+        }`}
+      >
+        {selected ? multiple ? <CheckIcon className="size-3" strokeWidth={3} /> : <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+      </span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-2 font-semibold text-foreground text-sm leading-snug">
+          {option.label}
+          {option.recommended ? (
+            <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider">Recommended</span>
+          ) : null}
+        </span>
+        {option.description ? <span className="mt-0.5 block text-muted-foreground text-xs leading-relaxed">{option.description}</span> : null}
+      </span>
+    </button>
   );
 }

@@ -4,7 +4,15 @@
 export { AssistantApi, AssistantApiError } from "./api/client";
 export { createSseParser } from "./api/sse";
 export { ApprovalCard } from "./components/blocks/approval-card";
+export { CardReplies } from "./components/blocks/card-replies";
+export { AmountStrip, CardShell, CheckList, Chips, PersonLine } from "./components/blocks/card-shell";
+export { EarningsCard } from "./components/blocks/earnings-card";
+export { FactsCard } from "./components/blocks/facts-card";
 export { FocusSwitchCard } from "./components/blocks/focus-switch-card";
+export { OfferCard } from "./components/blocks/offer-card";
+export { PeopleCard } from "./components/blocks/people-card";
+export { ProfileCard } from "./components/blocks/profile-card";
+export { UploadCard } from "./components/blocks/upload-card";
 export { ResultNoticeCard } from "./components/blocks/result-notice-card";
 export { WorkLine, remainingLabel, secondsLeft, useNow } from "./components/work-line";
 export { answerText, QuestionCard } from "./components/blocks/question-card";

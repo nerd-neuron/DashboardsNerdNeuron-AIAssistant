@@ -139,3 +139,160 @@ describe("the work line", () => {
     expect(secondsLeft(task, now)).toBe(1200);
   });
 });
+
+import { CardReplies } from "../src/components/blocks/card-replies";
+import { EarningsCard } from "../src/components/blocks/earnings-card";
+import { FactsCard } from "../src/components/blocks/facts-card";
+import { OfferCard } from "../src/components/blocks/offer-card";
+import { PeopleCard } from "../src/components/blocks/people-card";
+import { ProfileCard } from "../src/components/blocks/profile-card";
+import { UploadCard } from "../src/components/blocks/upload-card";
+import type { EarningsBlock, FactsBlock, OfferBlock, PeopleBlock, ProfileBlock, UploadBlock } from "../src/types";
+
+describe("the demo's cards, in this design system", () => {
+  const replies = { primary: { label: "Yes, that’s me" }, secondary: [{ label: "That’s not quite me" }, { label: "Add a note", action: "compose" as const, text: "" }] };
+
+  it("draws what we know: the person, their organization and where they were before, with the replies under it", () => {
+    const onReply = vi.fn();
+    const block: ProfileBlock = {
+      type: "profile",
+      note: "Please check it",
+      person: { name: "Ana Ruiz", title: "Founder and Principal", company: "Ruiz Risk Advisory", detail: "Since 2024 · Advises banks" },
+      organization: { name: "StartX", about: "Stanford's founder community", detail: "Palo Alto · about 2,400 members" },
+      career: [{ title: "Chief Data & AI Officer", company: "Meridian Bancorp", years: "2019–2024" }],
+      replies,
+    };
+    render(<ProfileCard block={block} onReply={onReply} />);
+    expect(screen.getByText("What we know")).toBeTruthy();
+    expect(screen.getByText("Ana Ruiz")).toBeTruthy();
+    expect(screen.getByText("Founder and Principal, Ruiz Risk Advisory")).toBeTruthy();
+    expect(screen.getByText("StartX")).toBeTruthy();
+    expect(screen.getByText("Chief Data & AI Officer")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, that’s me" }));
+    expect(onReply).toHaveBeenCalledWith(replies.primary);
+    // Spent: the replies are gone and what was said stays.
+    expect(screen.queryByRole("button", { name: "That’s not quite me" })).toBeNull();
+    expect(screen.getByText("Yes, that’s me")).toBeTruthy();
+  });
+
+  it("a compose reply does not spend the card", () => {
+    const onReply = vi.fn();
+    render(<CardReplies onReply={onReply} replies={replies} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a note" }));
+    expect(onReply).toHaveBeenCalledWith(replies.secondary[1]);
+    expect(screen.getByRole("button", { name: "Yes, that’s me" })).toBeTruthy();
+  });
+
+  it("a settled card offers no replies", () => {
+    render(<CardReplies onReply={vi.fn()} replies={replies} settled />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("draws facts as labelled rows with chips and logos", () => {
+    const block: FactsBlock = {
+      type: "facts",
+      label: "My prediction",
+      note: "From your career",
+      rows: [
+        { title: "Who comes", text: "The people who decide whether GenAI ships", chips: ["Heads of model risk", "AI governance leads"] },
+        { title: "Where", logos: [{ name: "JPMorgan Chase" }, { name: "Citi" }] },
+        { title: "For you", text: "A community of model risk leaders.", highlight: true },
+      ],
+    };
+    render(<FactsCard block={block} onReply={vi.fn()} />);
+    expect(screen.getByText("My prediction")).toBeTruthy();
+    expect(screen.getByText("Heads of model risk")).toBeTruthy();
+    expect(document.querySelector("[data-slot='assistant-facts-logos']")?.childElementCount).toBe(2);
+    expect(screen.getByText("A community of model risk leaders.")).toBeTruthy();
+  });
+
+  it("draws an offer: the host, the dinner, what it includes and what it costs", () => {
+    const block: OfferBlock = {
+      type: "offer",
+      note: "Invited by Ana Ruiz",
+      host: { name: "Ana Ruiz", title: "Founder", company: "Ruiz Risk Advisory" },
+      headline: "Lumen’s dinner · Model risk leaders at US banks",
+      detail: "Thursday, November 19 · Zazil, San Jose · 20 guests",
+      includes: [{ title: "Lumen’s own dinner", text: "Ana hosts it" }],
+      costs: [{ label: "Dinner", value: "$15,000" }, { label: "Each guest who comes", value: "$400" }],
+      fine_print: "You pay only for the guests who actually come.",
+    };
+    render(<OfferCard block={block} onReply={vi.fn()} />);
+    expect(screen.getByText("Hosted by")).toBeTruthy();
+    expect(screen.getByText("Lumen’s dinner · Model risk leaders at US banks")).toBeTruthy();
+    expect(screen.getByText("$15,000")).toBeTruthy();
+    expect(screen.getByText("Lumen’s own dinner")).toBeTruthy();
+  });
+
+  it("draws earnings: the amount, the comparison with the picked column, the strip", () => {
+    const block: EarningsBlock = {
+      type: "earnings",
+      label: "Your dinner profit",
+      amount: "$15,000",
+      compare: [{ label: "Once a month", value: "$8,250", caption: "a month", picked: true }, { label: "Twice a month", value: "$16,500" }],
+      strip: { items: [{ label: "Sponsored dinner", value: "$15,000" }, { label: "Your guests", value: "20 × $300" }], total: { label: "Per sponsored dinner", value: "$21,000" } },
+      fine_print: "An estimate, not a promise.",
+    };
+    render(<EarningsCard block={block} onReply={vi.fn()} />);
+    expect(screen.getByText("Your dinner profit")).toBeTruthy();
+    expect(document.querySelectorAll("[data-picked]").length).toBe(1);
+    expect(screen.getByText("$21,000")).toBeTruthy();
+  });
+
+  it("draws people as name, title and company, with the counts", () => {
+    const block: PeopleBlock = {
+      type: "people",
+      label: "2,400 profiles",
+      people: [{ name: "Sam Garcia", title: "Founder", company: "Northwind" }],
+      counts: ["Founders · 1,180"],
+      more: 2399,
+    };
+    render(<PeopleCard block={block} onReply={vi.fn()} />);
+    expect(screen.getByText("Sam Garcia")).toBeTruthy();
+    expect(screen.getByText("Founders · 1,180")).toBeTruthy();
+    expect(screen.getByText("+2399 more")).toBeTruthy();
+  });
+
+  it("an upload card sends the chosen file", () => {
+    const onFiles = vi.fn();
+    const block: UploadBlock = { type: "upload", title: "Drop your member list here", hint: "CSV or Excel", enough: "Name · title · company", assurances: ["Only StartX sees its members"] };
+    render(<UploadCard block={block} onFiles={onFiles} onReply={vi.fn()} />);
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
+    const file = new File(["a,b"], "members.csv", { type: "text/csv" });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onFiles).toHaveBeenCalledWith([file]);
+    expect(screen.getByText("Uploaded members.csv.")).toBeTruthy();
+  });
+});
+
+describe("described options", () => {
+  it("are rows with a mark and their line, side by side when there are two questions", () => {
+    const onAnswer = vi.fn();
+    const block: QuestionsBlock = {
+      type: "questions",
+      request_id: "r2",
+      questions: [
+        {
+          id: "freq",
+          header: "How often",
+          question: "How often?",
+          options: [{ label: "Once a month", description: "12 dinners a year", recommended: true }, { label: "Every week", description: "48 a year" }],
+        },
+        { id: "city", header: "Where", question: "Where? Pick any.", multi_select: true, options: [{ label: "San Jose", description: "Room for 35" }, { label: "Palo Alto", description: "Closer to the tech teams" }] },
+      ],
+    };
+    render(<QuestionCard block={block} onAnswer={onAnswer} />);
+    expect(document.querySelector("[data-slot='assistant-questions-grid']")?.className).toContain("sm:grid-cols-2");
+    expect(document.querySelectorAll("[data-slot='assistant-question-option']").length).toBe(4);
+    expect(screen.getByText("12 dinners a year")).toBeTruthy();
+    expect(screen.getByText("Recommended")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Once a month/ }));
+    fireEvent.click(screen.getByRole("button", { name: /San Jose/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Palo Alto/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
+    expect(onAnswer).toHaveBeenCalledWith(
+      { freq: { selected: ["Once a month"] }, city: { selected: ["San Jose", "Palo Alto"] } },
+      "How often: Once a month\nWhere: San Jose, Palo Alto",
+    );
+  });
+});

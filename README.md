@@ -96,7 +96,14 @@ scroll through it.
 |---|---|
 | assistant text | a bubble, markdown |
 | tool calls | one pill on the time line ("3 tools"); pressed, the list above the message, repeats grouped (`describeTool` names them) |
-| `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue |
+| `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue; two or more questions side by side; an option with a description is a row with a radio or check mark, the recommended one marked |
+| `profile` (`show_profile`) | "What we know": the person, their organization, where they were before |
+| `facts` (`show_facts`) | labelled rows — a prediction, a brief, criteria — with chips and logos, the last row set apart |
+| `offer` (`show_offer`) | an invitation: who hosts, the dinner on a band, what it includes, what it costs |
+| `earnings` (`show_earnings`) | an amount, the same across choices (the chosen one marked), how it adds up |
+| `people` (`show_people`) | a few people as name, title and company, with counts |
+| `upload` (`request_upload`) | a drop zone: what is enough, what is better, the assurances; the file goes as the person's message |
+| `replies` on any card, or `offer_replies` | one primary reply and a few secondary ones where the person's message would appear; a tap sends it, `compose` opens the composer with it |
 | pending approvals (write tools) | an approval card above the composer: Approve / Not now |
 | `focus_switch` (`propose_event_switch`, `open_thread`) | "You're on A — this is about B." Open B / Stay on A |
 | `result_notice` (a background task finished) | "Ready: … · <thread>" Look now / Later — never changes the subject |
