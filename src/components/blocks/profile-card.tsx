@@ -46,7 +46,7 @@ export function ProfileCard({ block, onReply, settled, disabled }: ProfileCardPr
             {career.map((step) => (
               <TimelineItem className="gap-3" key={`${step.title}-${step.company ?? ""}`}>
                 <TimelineDot className="mt-1 size-2.5" />
-                <TimelineContent className="flex min-w-0 flex-1 items-start justify-between gap-3 pb-2">
+                <TimelineContent className="flex min-w-0 flex-1 flex-row items-start justify-between gap-3 pb-2">
                   <div className="min-w-0">
                     <TimelineTitle className="text-sm">{step.title}</TimelineTitle>
                     {step.company ? <p className="text-muted-foreground text-xs">{step.company}</p> : null}
