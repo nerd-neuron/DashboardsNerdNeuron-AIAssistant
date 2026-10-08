@@ -165,7 +165,9 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   const { messages, streaming, busy, hasMore, ready, loadFailed } = assistant;
   const settled = useMemo(() => settledFlags(messages), [messages]);
   // Not loaded is not empty: a returning person must never be greeted as somebody new.
-  const empty = ready && !loadFailed && messages.length === 0 && !streaming;
+  // Nothing said yet — and nothing on its way: while a first turn runs (an arrival's opening, a
+  // resume) the greeting would flash and vanish under it.
+  const empty = ready && !loadFailed && messages.length === 0 && !streaming && !busy;
   // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
   const unanswered = ready && !busy && !streaming ? unansweredIndex(messages) : -1;
   const entering = useEntrances(messages, ready, streaming, assistant.loads);
