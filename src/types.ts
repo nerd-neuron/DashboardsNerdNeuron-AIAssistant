@@ -57,6 +57,8 @@ export interface QuestionOption {
   description?: string;
   /** The assistant's recommendation: drawn first with a mark. */
   recommended?: boolean;
+  /** Ticked when the card opens — a pre-filled answer the person confirms or changes. */
+  selected?: boolean;
 }
 
 export interface AssistantQuestion {

@@ -40,7 +40,8 @@ function describes(question: AssistantQuestion): boolean {
  */
 export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const answered = block.answers ?? null;
-  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  // Pre-filled answers start ticked: Continue is ready at once, and every tick can still be undone.
+  const [picked, setPicked] = useState<Record<string, string[]>>(() => prefilled(block.questions));
   const [others, setOthers] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -243,4 +244,14 @@ function OptionRow({
       </span>
     </button>
   );
+}
+
+/** The options a card opens with ticked (`selected`), by question — one at most on a one-choice question. */
+function prefilled(questions: AssistantQuestion[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const question of questions) {
+    const labels = question.options.filter((option) => option.selected).map((option) => option.label);
+    if (labels.length) out[question.id] = question.multi_select ? labels : labels.slice(0, 1);
+  }
+  return out;
 }

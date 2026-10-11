@@ -48,6 +48,39 @@ describe("QuestionCard", () => {
     );
   });
 
+  it("opens with pre-filled options ticked, ready to send, and each can be undone", () => {
+    const onAnswer = vi.fn();
+    const prefilled: QuestionsBlock = {
+      ...one,
+      questions: [
+        {
+          id: "meet",
+          header: "Who",
+          question: "Who do you want to meet?",
+          multi_select: true,
+          options: [{ label: "Risk leaders", selected: true }, { label: "Data leaders", selected: true }, { label: "Legal" }],
+        },
+        {
+          id: "seniority",
+          header: "Seniority",
+          question: "Which seniority?",
+          multi_select: true,
+          options: [{ label: "C-level", selected: true }, { label: "VP", selected: true }, { label: "Director" }],
+        },
+      ],
+    };
+    render(<QuestionCard block={prefilled} onAnswer={onAnswer} />);
+    const cont = screen.getByRole("button", { name: /Continue/ });
+    expect(cont).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "C-level" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "VP" }));
+    fireEvent.click(cont);
+    expect(onAnswer).toHaveBeenCalledWith(
+      { meet: { selected: ["Risk leaders", "Data leaders"] }, seniority: { selected: ["C-level"] } },
+      "Who: Risk leaders, Data leaders\nSeniority: C-level",
+    );
+  });
+
   it("takes the person's own words as Other", () => {
     const onAnswer = vi.fn();
     render(<QuestionCard block={one} onAnswer={onAnswer} />);
