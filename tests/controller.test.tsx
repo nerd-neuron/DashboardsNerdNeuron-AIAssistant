@@ -66,4 +66,44 @@ describe("the controller", () => {
     });
     expect(result.current.busy).toBe(false);
   });
+
+  it("a stream cut mid-answer is not a message that did not go through: the server kept it, and the turn is finished", async () => {
+    let key = "";
+    api.sendMessage.mockImplementation(async (_text: string, extras: { idempotencyKey: string }) => {
+      key = extras.idempotencyKey;
+      throw new TypeError("network error");
+    });
+    api.conversation.mockImplementation(async () =>
+      key
+        ? {
+            ...loaded,
+            resumable: true,
+            messages: [{ id: "m-1", role: "user", content: "I run partnerships", idempotency_key: key, created_at: "2026-10-14T17:30:00Z", seq: 1 }],
+          }
+        : loaded,
+    );
+    const { result } = renderHook(() => useAssistantController(config));
+    await waitFor(() => expect(api.resume).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => {
+      await result.current.send("I run partnerships");
+    });
+    expect(result.current.error).toBeNull();
+    expect(api.resumeTurn).toHaveBeenCalledWith("c-1", expect.any(Function));
+    expect(result.current.messages.filter((m) => m.role === "user")).toHaveLength(1);
+    expect(result.current.messages[0].failed).toBeFalsy();
+  });
+
+  it("a message the server never got still says so", async () => {
+    api.conversation.mockResolvedValue(loaded);
+    api.sendMessage.mockRejectedValue(new TypeError("network error"));
+    const { result } = renderHook(() => useAssistantController(config));
+    await waitFor(() => expect(api.resume).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    await act(async () => {
+      await result.current.send("hello");
+    });
+    expect(result.current.error).toBe("The message did not go through.");
+    expect(api.resumeTurn).not.toHaveBeenCalled();
+  });
 });

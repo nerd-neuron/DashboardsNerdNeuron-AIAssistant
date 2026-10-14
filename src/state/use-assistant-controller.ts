@@ -243,6 +243,24 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     };
   }, [api, bootNonce, loadConversation, markBusy, noticeChanges, onStream, refreshApprovals, refreshTasks]);
 
+  /** After a cut stream: the conversation as the server has it. When it kept the message, a turn the cut killed is
+   *  finished (`resumable`) and a turn still running answers through the realtime channel — either way the message
+   *  went through. False when the server never got it. */
+  const recoverCutTurn = useCallback(
+    async (clientKey: string): Promise<boolean> => {
+      try {
+        const payload = await loadConversation();
+        const kept = (payload.messages ?? []).some((message) => message.idempotency_key === clientKey);
+        if (!kept) return false;
+        if (payload.resumable) await api.resumeTurn(payload.conversation_id, onStream(null));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [api, loadConversation, onStream],
+  );
+
   const send = useCallback<AssistantController["send"]>(
     async (text, extras = {}) => {
       const content = text.trim();
@@ -265,6 +283,10 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
       try {
         await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey));
       } catch (caught) {
+        // The connection dropped mid-answer (no refusal from the server): the message was very likely kept. Ask the
+        // conversation before saying it "did not go through" — it had, and the answer came on the next turn
+        // (production, 2026-10-14).
+        if (!(caught instanceof AssistantApiError) && (await recoverCutTurn(clientKey))) return;
         dispatch({ type: "failed", clientKey });
         setError(caught instanceof AssistantApiError ? caught.message : "The message did not go through.");
         // Refused because a write waits for a yes the page never drew: draw it now.
@@ -274,7 +296,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
         markBusy(false);
       }
     },
-    [api, markBusy, onStream, refreshApprovals],
+    [api, markBusy, onStream, recoverCutTurn, refreshApprovals],
   );
 
   const answer = useCallback<AssistantController["answer"]>(
