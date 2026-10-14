@@ -68,6 +68,10 @@ export interface AssistantQuestion {
   multi_select?: boolean;
   options: QuestionOption[];
   allow_other?: boolean;
+  /** What the type-in chip says ("Type your number"); "Add" when absent. */
+  other_label?: string;
+  /** The type-in field's hint ("+1 408 555 0100"); "Your answer…" when absent. */
+  other_placeholder?: string;
 }
 
 export interface QuestionAnswer {

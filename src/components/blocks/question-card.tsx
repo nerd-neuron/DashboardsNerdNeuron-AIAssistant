@@ -118,7 +118,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     onKeyDown={(event) => {
                       if (event.key === "Escape") setAdding(null);
                     }}
-                    placeholder="Your answer…"
+                    placeholder={question.other_placeholder || "Your answer…"}
                     value={typed}
                   />
                 </form>
@@ -134,7 +134,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                   type="button"
                 >
                   <PlusIcon aria-hidden className="size-3.5" />
-                  Add
+                  {question.other_label || "Add"}
                 </button>
               )
             ) : null;
