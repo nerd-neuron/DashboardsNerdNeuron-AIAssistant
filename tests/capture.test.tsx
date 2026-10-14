@@ -158,3 +158,19 @@ describe("dragging with the right button", () => {
     expect(document.querySelector("[data-slot=assistant-capture-chip]")).toBeNull();
   });
 });
+
+describe("the approval card", () => {
+  it("reads like a person, never like the tool's arguments", async () => {
+    const { approvalLines } = await import("../src/components/blocks/approval-card");
+    const lines = approvalLines({
+      event_id: "1b0f4a52-8d2e-4a1f-9c55-0d8c2b5e8a11",
+      tag_type: "invitation",
+      name: "VIP guests",
+      is_public: false,
+      company_ids: ["a", "b"],
+      tags: ["Fintech", "Banks"],
+      page_context: { dashboard: true },
+    });
+    expect(lines).toEqual(["Tag type: invitation", "Name: VIP guests", "Is public: No", "Tags: Fintech, Banks"]);
+  });
+});

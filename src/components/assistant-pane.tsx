@@ -130,16 +130,20 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
           ) : null}
           {approvals.length ? (
             <div className={cn("relative flex flex-col gap-2 px-3 pb-2", stage && "mx-auto w-full max-w-[42rem] px-4 sm:px-6")}>
-              {approvals.map((approval) => (
-                <div data-ada-enter="card" key={approval.id}>
-                  <ApprovalCard
-                    approval={approval}
-                    disabled={busy}
-                    label={config.describeApproval?.(approval) ?? humanToolName(approval.tool_name)}
-                    onResolve={(approve) => void assistant.resolveApproval(approval.id, approve)}
-                  />
-                </div>
-              ))}
+              {approvals.map((approval) => {
+                const described = config.describeApproval?.(approval);
+                return (
+                  <div data-ada-enter="card" key={approval.id}>
+                    <ApprovalCard
+                      approval={approval}
+                      described={Boolean(described)}
+                      disabled={busy}
+                      label={described || humanToolName(approval.tool_name)}
+                      onResolve={(approve) => void assistant.resolveApproval(approval.id, approve)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           ) : null}
           <Composer centered={stage} />
