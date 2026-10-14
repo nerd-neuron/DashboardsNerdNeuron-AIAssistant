@@ -36,7 +36,8 @@ export function UploadCard({ block, onFiles, onReply, settled, disabled }: Uploa
     <CardShell slot="assistant-upload">
       {spent ? (
         <p className="text-muted-foreground text-sm" data-slot="assistant-upload-done">
-          {sent ? `Uploaded ${sent}.` : block.title}
+          {/* "Sent", not "Uploaded": a file sent may still be refused, and the answer is the next line. */}
+          {sent ? `Sent ${sent}.` : block.title}
         </p>
       ) : (
         <button

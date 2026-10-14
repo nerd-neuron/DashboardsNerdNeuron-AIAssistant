@@ -294,7 +294,7 @@ describe("the demo's cards, in this design system", () => {
     const file = new File(["a,b"], "members.csv", { type: "text/csv" });
     fireEvent.change(input, { target: { files: [file] } });
     expect(onFiles).toHaveBeenCalledWith([file]);
-    expect(screen.getByText("Uploaded members.csv.")).toBeTruthy();
+    expect(screen.getByText("Sent members.csv.")).toBeTruthy();
   });
 });
 
@@ -327,5 +327,15 @@ describe("described options", () => {
       { freq: { selected: ["Once a month"] }, city: { selected: ["San Jose", "Palo Alto"] } },
       "How often: Once a month\nWhere: San Jose, Palo Alto",
     );
+  });
+});
+
+describe("initials", () => {
+  it("are read from words, never from a bracket", async () => {
+    const { initialsOf } = await import("../src/components/blocks/card-shell");
+    expect(initialsOf("StartX (test)")).toBe("S");
+    expect(initialsOf("Clearline (test)")).toBe("C");
+    expect(initialsOf("Test Hanna Partnerships")).toBe("HP");
+    expect(initialsOf("Ruiz Risk Advisory")).toBe("RR");
   });
 });

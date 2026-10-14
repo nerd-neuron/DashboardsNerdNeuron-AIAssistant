@@ -2,7 +2,7 @@
 
 import { ChatStage, cn } from "@momentumworld/ui-react";
 import { XIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAssistant } from "../context";
 import { AssistantMotionStyles } from "../motion";
@@ -37,6 +37,24 @@ export interface AssistantPaneProps {
  * of the chrome and only what scrolls past an edge goes under it. Re-measured whenever either
  * changes height: a work line appearing, an approval arriving, the text box growing.
  */
+const NARROW = "(max-width: 640px)";
+
+function subscribeNarrow(onChange: () => void) {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** A phone: the portrait and the composer shrink, so the conversation keeps most of the screen. */
+function useNarrow(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => typeof window !== "undefined" && Boolean(window.matchMedia?.(NARROW).matches),
+    () => false,
+  );
+}
+
 function useChromeHeights(replaced: boolean) {
   const head = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
@@ -73,6 +91,7 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
+  const narrow = useNarrow();
   const replaced = replace != null;
   const chrome = useChromeHeights(replaced);
   return (
@@ -100,7 +119,8 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
       </div>
       <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
         <ChromeBackdrop side="top" />
-        <AssistantHeader size={stage ? "lg" : "default"} />
+        {/* On a phone the large portrait, the pills and the composer took 40% of the screen (2026-10-14). */}
+        <AssistantHeader size={narrow ? "sm" : stage ? "lg" : "default"} />
       </div>
       {replaced ? null : (
         <div className="absolute inset-x-0 bottom-0 z-20" data-slot="assistant-foot" ref={chrome.foot}>

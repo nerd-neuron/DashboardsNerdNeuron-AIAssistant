@@ -104,6 +104,8 @@ export function useSmoothText(target: string): string {
  */
 export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, content: React.RefObject<HTMLElement | null>) {
   const pinned = useRef(true);
+  // Where our own last jump left the list: a scroll that moves up from here is the person's.
+  const lastTop = useRef(0);
   const [behind, setBehind] = useState(false);
 
   const toBottom = useCallback(
@@ -113,6 +115,7 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       pinned.current = true;
       setBehind(false);
       element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
+      lastTop.current = element.scrollTop;
     },
     [scroller],
   );
@@ -120,10 +123,20 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element) return;
+    // Only a scroll that moves UP unpins. The scroll event of our own jump to the bottom can arrive after the
+    // reply has already grown the list, and measured then it looked like the person had scrolled away: the
+    // reply landed under "Latest" (production, 2026-10-14, on a phone, after every card answered).
+    lastTop.current = element.scrollTop;
     const onScroll = () => {
-      const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
-      pinned.current = distance < 64;
-      if (pinned.current) setBehind(false);
+      const top = element.scrollTop;
+      const distance = element.scrollHeight - top - element.clientHeight;
+      if (distance < 64) {
+        pinned.current = true;
+        setBehind(false);
+      } else if (top < lastTop.current - 1) {
+        pinned.current = false;
+      }
+      lastTop.current = top;
     };
     element.addEventListener("scroll", onScroll, { passive: true });
     return () => element.removeEventListener("scroll", onScroll);
@@ -139,8 +152,10 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const grew = height > last;
       last = height;
       if (!grew) return;
-      if (pinned.current) element.scrollTop = element.scrollHeight;
-      else setBehind(true);
+      if (pinned.current) {
+        element.scrollTop = element.scrollHeight;
+        lastTop.current = element.scrollTop;
+      } else setBehind(true);
     });
     observer.observe(inner);
     return () => observer.disconnect();

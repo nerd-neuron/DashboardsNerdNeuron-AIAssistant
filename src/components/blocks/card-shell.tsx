@@ -35,10 +35,12 @@ export function CardShell({
   );
 }
 
+/** Up to two initials, from words that start with a letter or a digit: "StartX (test)" is "S", never "S(". */
 export function initialsOf(name: string): string {
   return name
     .split(/\s+/)
-    .filter(Boolean)
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ""))
+    .filter((word) => /^[\p{L}\p{N}]/u.test(word) && !/^(test|inc|llc|ltd)\b/i.test(word))
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase() ?? "")
     .join("");
