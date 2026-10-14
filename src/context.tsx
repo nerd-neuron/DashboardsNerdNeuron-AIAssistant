@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
+import { RegionCapture } from "./components/region-capture";
 import { type AssistantController, useAssistantController } from "./state/use-assistant-controller";
 import type { AssistantConfig } from "./types";
 
@@ -35,7 +36,18 @@ export function AssistantProvider({ config, children }: { config: AssistantConfi
     }),
     [controller, config, tasksOpen],
   );
-  return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
+  return (
+    <AssistantContext.Provider value={value}>
+      {children}
+      {config.capture ? (
+        <RegionCapture
+          config={config.capture}
+          onCapture={controller.addCapture}
+          onThumbnail={(id, thumbnail) => controller.updateCapture(id, { thumbnail })}
+        />
+      ) : null}
+    </AssistantContext.Provider>
+  );
 }
 
 /**

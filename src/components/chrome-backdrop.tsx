@@ -40,10 +40,15 @@ export function ChromeBackdrop({ side }: { side: "top" | "bottom" }) {
     >
       <GradualBlur curve="ease-out" divCount={8} height="100%" position={side} strength={3} zIndex={0} />
       <div
-        className={
+        className={top ? "absolute inset-0" : "absolute inset-0 bg-linear-to-t from-page-bg from-[3rem] via-page-bg/55 via-55% to-transparent"}
+        // At the top the wash is solid behind the portrait itself and fades only past it: a dark bubble scrolled
+        // under a half wash read through her face and name (production, 2026-10-14).
+        style={
           top
-            ? "absolute inset-0 bg-linear-to-b from-page-bg from-[3rem] via-page-bg/55 via-55% to-transparent"
-            : "absolute inset-0 bg-linear-to-t from-page-bg from-[3rem] via-page-bg/55 via-55% to-transparent"
+            ? {
+                backgroundImage: `linear-gradient(to bottom, var(--color-page-bg) calc(100% - ${CHROME_REACH} - 1.25rem), transparent 100%)`,
+              }
+            : undefined
         }
       />
     </div>

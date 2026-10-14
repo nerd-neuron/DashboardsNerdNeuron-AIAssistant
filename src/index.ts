@@ -20,6 +20,10 @@ export { ChecklistResult, DocumentResult, TableResult } from "./components/block
 export { AssistantHeader } from "./components/assistant-header";
 export { AssistantPane, type AssistantPaneProps } from "./components/assistant-pane";
 export { Composer } from "./components/composer";
+export { CaptureChip } from "./components/capture-chip";
+export { RegionCapture } from "./components/region-capture";
+export { captureLabel, readRegion, shareInside, textInside } from "./capture/read-region";
+export { thumbnailOf } from "./capture/thumbnail";
 export { MessageList } from "./components/message-list";
 export { humanToolName, MessageView } from "./components/message-view";
 export { AssistantMobileSwitch, type AssistantMobileSwitchProps } from "./components/mobile-switch";

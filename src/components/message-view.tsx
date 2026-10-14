@@ -4,6 +4,7 @@ import type React from "react";
 import { useId, useState } from "react";
 
 import { ChatMessage, ChatMessageBubble, Markdown } from "@momentumworld/ui-react";
+import { CaptureChip } from "./capture-chip";
 import { SparklesIcon } from "lucide-react";
 
 import { useAssistant } from "../context";
@@ -196,6 +197,13 @@ export function MessageView({
   if (message.role === "user") {
     return (
       <ChatMessage from="user">
+        {message.captures?.length ? (
+          <div className="mb-1 flex flex-wrap justify-end gap-1.5" data-slot="assistant-message-captures">
+            {message.captures.map((capture) => (
+              <CaptureChip capture={capture} key={capture.id} />
+            ))}
+          </div>
+        ) : null}
         <ChatMessageBubble className="whitespace-pre-wrap" from="user">
           {message.content}
         </ChatMessageBubble>

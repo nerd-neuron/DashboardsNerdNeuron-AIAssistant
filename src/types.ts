@@ -140,6 +140,8 @@ export interface AssistantMessage {
   /** The event this message was about. */
   event_id?: string;
   attachments?: AssistantAttachment[];
+  /** What the person pointed at on the page when they wrote this message (a user message only). */
+  captures?: AssistantCapture[];
   deleted?: boolean;
   /** The key the sender's client sent it with (the server echoes it on the sender's own messages). */
   idempotency_key?: string;
@@ -264,6 +266,63 @@ export interface PlanPayload {
   event: { body: string; status: string; updated_at: string } | null;
 }
 
+/* ------------------------------------------------------------------ pointing at the page */
+
+/** A rectangle on the screen, in CSS pixels. */
+export interface CaptureRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** One thing inside a selection: a table row with its columns, a card, a heading, or loose text. */
+export interface CaptureItem {
+  kind: "row" | "card" | "heading" | "text";
+  /** A row's cells by column header; a card's labelled values. */
+  fields?: Record<string, string>;
+  text?: string;
+  /** The page's own id for it, where the page gives one (`data-agent-id`, `data-offer`, …). */
+  ref?: string;
+}
+
+/** A section of the page the selection covers — `data-section` / `data-agent-label` on the page. */
+export interface CaptureSection {
+  key?: string;
+  title: string;
+  items: CaptureItem[];
+}
+
+/**
+ * Part of the page the person pointed at: a right-click drag over the page. The assistant reads its
+ * content — the tab, the sections, the rows and their values — not its pixels; the thumbnail is only there
+ * so the person sees what they are sending.
+ */
+export interface AssistantCapture {
+  id: string;
+  /** What the chip says: "Members · 3 rows". */
+  label: string;
+  page?: string;
+  tab?: { key: string; title?: string } | null;
+  sections: CaptureSection[];
+  /** Everything readable inside, in reading order, capped. */
+  text: string;
+  region: CaptureRegion;
+  /** A small JPEG of the area, as a data URL: drawn for the person, never shown to the model. */
+  thumbnail?: string | null;
+  taken_at: string;
+}
+
+/** Pointing at the page: where it works and what the page adds to each capture. */
+export interface CaptureConfig {
+  /** The part of the page that can be pointed at. The assistant's own pane never can. */
+  root: () => HTMLElement | null;
+  /** Where the person is, added to each capture: the tab and the page. */
+  context?: () => { page?: string; tab?: { key: string; title?: string } | null } | null | undefined;
+  /** Off without removing the config (default on). */
+  enabled?: boolean;
+}
+
 /* ------------------------------------------------------------------ configuration */
 
 /** What the page tells the assistant with every message: where the person is. */
@@ -326,4 +385,9 @@ export interface AssistantConfig {
   dictation?: boolean;
   /** Offer attachments (default true). */
   attachments?: boolean;
+  /**
+   * Pointing at the page: a right-click drag over `capture.root` draws a box, and on release what is inside
+   * joins the composer, unsent — several may wait there. A left click while dragging cancels.
+   */
+  capture?: CaptureConfig;
 }

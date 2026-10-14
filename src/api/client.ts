@@ -1,4 +1,5 @@
 import type {
+  AssistantCapture,
   AssistantConfig,
   ConversationPayload,
   PlanPayload,
@@ -22,6 +23,8 @@ export class AssistantApiError extends Error {
 
 export interface SendExtras {
   files?: File[];
+  /** What the person pointed at on the page, sent with the message (its content is what the assistant reads). */
+  captures?: AssistantCapture[];
   idempotencyKey?: string;
   /** This message answers a question card. */
   answers?: { messageId: string; requestId: string; answers: QuestionAnswers };
@@ -127,6 +130,7 @@ export class AssistantApi {
       if (typeof page.client_instructions === "string") form.append("client_instructions", page.client_instructions);
       if (page.page_context) form.append("page_context", JSON.stringify(page.page_context));
       if (extras.answers) form.append("question_answers", JSON.stringify(answersBody(extras.answers)));
+      if (extras.captures?.length) form.append("captures", JSON.stringify(extras.captures));
       body = form;
     } else {
       headers["Content-Type"] = "application/json";
@@ -135,6 +139,7 @@ export class AssistantApi {
         message,
         ...(extras.idempotencyKey ? { idempotency_key: extras.idempotencyKey } : {}),
         ...(extras.answers ? { question_answers: answersBody(extras.answers) } : {}),
+        ...(extras.captures?.length ? { captures: extras.captures } : {}),
         ...page,
       });
     }

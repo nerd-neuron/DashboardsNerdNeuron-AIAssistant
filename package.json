@@ -1,7 +1,7 @@
 {
   "name": "@momentumworld/assistant-react",
-  "version": "0.6.3",
-  "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard \u2014 plans, tasks, questions as options, approvals and event focus. Built on @momentumworld/ui-react.",
+  "version": "0.7.0",
+  "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard — plans, tasks, questions as options, approvals and event focus. Built on @momentumworld/ui-react.",
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
@@ -38,7 +38,8 @@
     "prepublishOnly": "tsup && tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "lucide-react": "^0.561.0"
+    "lucide-react": "^0.561.0",
+    "modern-screenshot": "4.7.0"
   },
   "peerDependencies": {
     "@momentumworld/ui-react": ">=0.19.1",

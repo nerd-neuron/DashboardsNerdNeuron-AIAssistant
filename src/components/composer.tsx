@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
 import { useDictation } from "../hooks/use-dictation";
+import { CaptureChip } from "./capture-chip";
 import { TasksPill } from "./tasks-pill";
 
 /**
@@ -15,7 +16,7 @@ import { TasksPill } from "./tasks-pill";
  */
 export function Composer({ centered = false }: { centered?: boolean }) {
   const assistant = useAssistant();
-  const { config, draft, setDraft, busy, focusSignal } = assistant;
+  const { config, draft, setDraft, busy, focusSignal, captures } = assistant;
   const [files, setFiles] = useState<File[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,9 +30,11 @@ export function Composer({ centered = false }: { centered?: boolean }) {
   const submit = (text: string) => {
     if (busy) return;
     const outgoing = files;
+    const pointedAt = captures;
     setDraft("");
     setFiles([]);
-    void assistant.send(text, { files: outgoing });
+    assistant.clearCaptures();
+    void assistant.send(text, { files: outgoing, ...(pointedAt.length ? { captures: pointedAt } : {}) });
   };
 
   const name = config.persona?.name ?? "Ada";
@@ -78,8 +81,11 @@ export function Composer({ centered = false }: { centered?: boolean }) {
           ) : null
         }
         header={
-          files.length ? (
-            <div className="flex flex-wrap gap-1.5">
+          files.length || captures.length ? (
+            <div className="flex flex-wrap gap-1.5" data-slot="assistant-composer-attachments">
+              {captures.map((capture) => (
+                <CaptureChip capture={capture} key={capture.id} onRemove={() => assistant.removeCapture(capture.id)} />
+              ))}
               {files.map((file) => (
                 <span
                   className="inline-flex max-w-56 items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs"
@@ -102,7 +108,7 @@ export function Composer({ centered = false }: { centered?: boolean }) {
         inputRef={inputRef}
         onSubmit={submit}
         onValueChange={setDraft}
-        placeholder={`Message ${name}…`}
+        placeholder={captures.length ? `Ask ${name} about what you selected…` : `Message ${name}…`}
         startAdornment={
           attachments ? (
             <>

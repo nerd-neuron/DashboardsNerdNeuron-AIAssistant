@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { AssistantApi, AssistantApiError, type SendExtras } from "../api/client";
 import { AssistantRealtime } from "../api/realtime";
 import type {
+  AssistantCapture,
   AssistantConfig,
   AssistantMessage,
   QuestionAnswers,
@@ -47,9 +48,17 @@ export interface AssistantController {
   compose: (text: string) => void;
   focusComposer: () => void;
   dismissError: () => void;
+  /** What the person pointed at on the page, waiting in the composer to go with their next message. */
+  captures: AssistantCapture[];
+  addCapture: (capture: AssistantCapture) => void;
+  updateCapture: (id: string, patch: Partial<AssistantCapture>) => void;
+  removeCapture: (id: string) => void;
+  clearCaptures: () => void;
 }
 
 const BLOCKS_THAT_CHANGE_DATA = new Set(["tasks_changed", "plan_changed"]);
+/** The most captures that wait in the composer at once (the backend keeps as many with a message). */
+export const MAX_CAPTURES = 4;
 
 function newKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -250,6 +259,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
           content,
           created_at: new Date().toISOString(),
           seq: null,
+          ...(extras.captures?.length ? { captures: extras.captures } : {}),
         },
       });
       try {
@@ -345,6 +355,18 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     }
   }, [loadConversation]);
 
+  // At most a handful wait at once: each is read in full by the assistant.
+  const [captures, setCaptures] = useState<AssistantCapture[]>([]);
+  const addCapture = useCallback((capture: AssistantCapture) => {
+    setCaptures((current) => [...current, capture].slice(-MAX_CAPTURES));
+    setFocusSignal((value) => value + 1);
+  }, []);
+  const updateCapture = useCallback((id: string, patch: Partial<AssistantCapture>) => {
+    setCaptures((current) => current.map((capture) => (capture.id === id ? { ...capture, ...patch } : capture)));
+  }, []);
+  const removeCapture = useCallback((id: string) => setCaptures((current) => current.filter((capture) => capture.id !== id)), []);
+  const clearCaptures = useCallback(() => setCaptures([]), []);
+
   const compose = useCallback((text: string) => {
     setDraft(text);
     setFocusSignal((value) => value + 1);
@@ -383,5 +405,10 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     compose,
     focusComposer,
     dismissError: () => setError(null),
+    captures,
+    addCapture,
+    updateCapture,
+    removeCapture,
+    clearCaptures,
   };
 }
