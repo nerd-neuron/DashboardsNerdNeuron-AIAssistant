@@ -7,7 +7,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
  * needs nothing from the host's CSS build — and three hooks:
  *
  * - a new message eases in (a short rise and fade; the person's from the right, the
- *   assistant's from the left), history never does;
+ *   assistant's from the left), history never does; a card it brings opens from nothing, top
+ *   down (a clip, not a height: nothing is laid out again per frame, which a phone feels), and
+ *   its parts — the question, each option or row, the buttons — arrive one after another;
  * - the streamed answer is revealed at a steady pace rather than in network-sized lumps, and
  *   the typing dots, the streamed text and the final message are ONE bubble that grows;
  * - the view stays glued to the bottom while it is there — opening at the bottom instantly,
@@ -38,9 +40,19 @@ export const MOTION_CSS = `
   animation: ada-shimmer 1.8s linear infinite, ada-fade .26s cubic-bezier(.22,1,.36,1) both;
 }
 [data-slot="assistant-meta"] { animation: ada-fade .3s ease-out both; animation-delay: .12s; }
+@keyframes ada-card-open { from { clip-path: inset(0 0 100% 0 round 1rem); } to { clip-path: inset(0 0 0 0 round 1rem); } }
+@keyframes ada-part { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+[data-ada-enter] [data-ada-card] { animation: ada-card-open .52s cubic-bezier(.22,1,.36,1) .12s both; }
+[data-ada-enter] [data-ada-card] > * { animation: ada-part .36s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(.3s + var(--ada-i, 0) * 70ms); }
+[data-ada-enter] [data-ada-card] [data-ada-item] { animation: ada-part .3s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(.38s + var(--ada-i, 0) * 70ms + var(--ada-j, 0) * 45ms); }
+[data-ada-card] > :nth-child(2) { --ada-i: 1; } [data-ada-card] > :nth-child(3) { --ada-i: 2; } [data-ada-card] > :nth-child(4) { --ada-i: 3; }
+[data-ada-card] > :nth-child(5) { --ada-i: 4; } [data-ada-card] > :nth-child(6) { --ada-i: 5; } [data-ada-card] > :nth-child(n+7) { --ada-i: 6; }
+[data-ada-item]:nth-child(2) { --ada-j: 1; } [data-ada-item]:nth-child(3) { --ada-j: 2; } [data-ada-item]:nth-child(4) { --ada-j: 3; }
+[data-ada-item]:nth-child(5) { --ada-j: 4; } [data-ada-item]:nth-child(6) { --ada-j: 5; } [data-ada-item]:nth-child(n+7) { --ada-j: 6; }
 [data-slot="assistant-composer"][data-busy] button[aria-label="Send message"] { opacity: .45; pointer-events: none; transition: opacity .2s ease; }
 @media (prefers-reduced-motion: reduce) {
-  [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"] { animation: none !important; }
+  [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"],
+  [data-ada-enter] [data-ada-card], [data-ada-enter] [data-ada-card] > *, [data-ada-enter] [data-ada-item] { animation: none !important; }
   .ada-shimmer { animation: none !important; color: var(--muted-foreground); background: none; }
 }
 `;

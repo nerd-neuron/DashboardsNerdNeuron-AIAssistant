@@ -339,3 +339,53 @@ describe("initials", () => {
     expect(initialsOf("Ruiz Risk Advisory")).toBe("RR");
   });
 });
+
+describe("links on a card", () => {
+  it("draws a row's link as a button that opens in a new tab, and never a javascript: one", () => {
+    render(
+      <FactsCard
+        block={{
+          type: "facts",
+          label: "The Chrome extension",
+          rows: [
+            { title: "Add it", text: "Add the Country Club extension to Chrome.", link: { label: "Add to Chrome", url: "https://chromewebstore.google.com/detail/x" } },
+            { title: "Bad", text: "x", link: { label: "Run me", url: "javascript:alert(1)" } },
+          ],
+        }}
+        onReply={() => undefined}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Add to Chrome/ });
+    expect(link.getAttribute("href")).toBe("https://chromewebstore.google.com/detail/x");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(screen.queryByRole("link", { name: /Run me/ })).toBeNull();
+  });
+
+  it("makes a web address in a row's words a link", () => {
+    render(
+      <FactsCard
+        block={{ type: "facts", rows: [{ title: "Add it", text: "Add it here: https://example.com/a-very-long-path then done" }] }}
+        onReply={() => undefined}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "https://example.com/a-very-long-path" });
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("an open reply opens the page and sends nothing", () => {
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    const onReply = vi.fn();
+    render(
+      <CardReplies
+        onReply={onReply}
+        replies={{ primary: { label: "Done" }, secondary: [{ label: "Add to Chrome", action: "open", url: "https://example.com/x" }] }}
+      />,
+    );
+    fireEvent.click(screen.getByText("Add to Chrome"));
+    expect(opened).toHaveBeenCalledWith("https://example.com/x", "_blank", "noopener,noreferrer");
+    expect(onReply).not.toHaveBeenCalled();
+    expect(screen.getByText("Done")).toBeTruthy();
+    opened.mockRestore();
+  });
+});

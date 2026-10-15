@@ -84,7 +84,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const several = block.questions.length > 1;
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-slot="assistant-questions">
+    <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot="assistant-questions">
       <div className={several ? "grid gap-5 sm:grid-cols-2" : "flex flex-col gap-4"} data-slot="assistant-questions-grid">
         {block.questions.map((question) => {
           const chosen = answered?.[question.id];
@@ -167,6 +167,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                 <ChatChoices multiple={Boolean(question.multi_select)}>
                   {question.options.map((option) => (
                     <ChatChoice
+                      data-ada-item=""
                       disabled={locked}
                       key={option.label}
                       onClick={() => toggle(question, option.label)}
@@ -220,6 +221,7 @@ function OptionRow({
         selected ? "border-primary bg-primary/6 ring-1 ring-primary" : "border-border bg-background hover:border-primary/32 hover:bg-accent/40"
       }`}
       data-selected={selected ? "" : undefined}
+      data-ada-item=""
       data-slot="assistant-question-option"
       disabled={disabled}
       onClick={onClick}

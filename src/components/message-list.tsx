@@ -160,9 +160,61 @@ function runningActivity(
   return null;
 }
 
+/** The longest a message may ask to be held back. */
+const HOLD_MAX_MS = 8000;
+/** A message created further from now than this is history: it is never held. */
+const HOLD_LIVE_WINDOW_MS = 60_000;
+
+/** How long a message asks to wait before it is shown (`reveal_after_ms` on one of its blocks), else 0. */
+function holdOf(message: AssistantMessage): number {
+  for (const block of message.blocks ?? []) {
+    const ms = (block as { reveal_after_ms?: unknown }).reveal_after_ms;
+    if (typeof ms === "number" && ms > 0) return Math.min(ms, HOLD_MAX_MS);
+  }
+  return 0;
+}
+
+/**
+ * Messages held back a moment after they arrive: the setup's question asked again after a side answer waits a few
+ * seconds, so the answer is read before the question returns (it came back at once, 2026-10-15). Counted from when
+ * this page first saw the message — whichever channel brought it — and only for a message just made; history is
+ * never held.
+ */
+export function useHeld(messages: AssistantMessage[]): Set<string> {
+  const firstSeen = useRef(new Map<string, number>());
+  const [, setTick] = useState(0);
+  const now = Date.now();
+  const held = new Set<string>();
+  let next = Number.POSITIVE_INFINITY;
+  for (const message of messages) {
+    const hold = holdOf(message);
+    if (!hold) continue;
+    const created = Date.parse(message.created_at);
+    if (!Number.isFinite(created) || Math.abs(now - created) > HOLD_LIVE_WINDOW_MS) continue;
+    const key = keyOf(message);
+    if (!firstSeen.current.has(key)) firstSeen.current.set(key, now);
+    const at = (firstSeen.current.get(key) ?? now) + hold;
+    if (at > now) {
+      held.add(key);
+      next = Math.min(next, at);
+    }
+  }
+  useEffect(() => {
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setTick((tick) => tick + 1), Math.max(0, next - Date.now()) + 16);
+    return () => window.clearTimeout(timer);
+  }, [next]);
+  return held;
+}
+
 export function MessageList({ centered = false }: { centered?: boolean }) {
   const assistant = useAssistant();
-  const { messages, streaming, busy, hasMore, ready, loadFailed } = assistant;
+  const { streaming, busy, hasMore, ready, loadFailed } = assistant;
+  const held = useHeld(assistant.messages);
+  const messages = useMemo(
+    () => (held.size ? assistant.messages.filter((message) => !held.has(keyOf(message))) : assistant.messages),
+    [assistant.messages, held],
+  );
   const settled = useMemo(() => settledFlags(messages), [messages]);
   // Not loaded is not empty: a returning person must never be greeted as somebody new.
   // Nothing said yet — and nothing on its way: while a first turn runs (an arrival's opening, a

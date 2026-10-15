@@ -14,8 +14,17 @@ export interface CardReply {
   label: string;
   /** What is sent as the person's message; the label when left out. */
   text?: string;
-  /** `send` (default) sends the text; `compose` puts it in the composer for them to finish. */
-  action?: "send" | "compose";
+  /** `send` (default) sends the text; `compose` puts it in the composer for them to finish; `open` opens `url` in a
+   *  new tab and spends nothing — they come back and answer the card. */
+  action?: "send" | "compose" | "open";
+  /** The page `open` goes to. */
+  url?: string;
+}
+
+/** A button that opens a page in a new tab: "Add to Chrome", "Connect your bank". */
+export interface CardLink {
+  label: string;
+  url: string;
 }
 
 export interface CardReplies {
@@ -63,6 +72,8 @@ export interface FactRow {
   logos?: { name: string; logo_url?: string | null }[];
   /** The row that says what it means for them, set apart at the end. */
   highlight?: boolean;
+  /** A page this row sends them to, drawn as a button that opens it in a new tab. */
+  link?: CardLink;
 }
 
 /** "My prediction", a brief, targeting criteria: labelled rows of facts, chips and logos. */

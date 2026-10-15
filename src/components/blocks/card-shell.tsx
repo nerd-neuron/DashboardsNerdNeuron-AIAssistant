@@ -4,7 +4,68 @@ import type { ReactNode } from "react";
 
 import { Avatar } from "@momentumworld/ui-react";
 
-import type { CardPerson } from "../../types";
+import { ExternalLinkIcon } from "lucide-react";
+
+import type { CardLink as CardLinkShape, CardPerson } from "../../types";
+
+/** Only web pages open from a card: anything else (javascript:, data:) is drawn as plain text. */
+export function safeUrl(url: string | undefined | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A button that opens a page in a new tab — "Add to Chrome", "Connect your bank". A link written as text was
+ *  neither clickable nor kept inside the card (2026-10-15). */
+export function CardLinkButton({ link }: { link: CardLinkShape }) {
+  const href = safeUrl(link.url);
+  if (!href) return null;
+  return (
+    <a
+      className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 font-medium text-primary-foreground text-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      data-slot="assistant-card-link"
+      href={href}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {link.label}
+      <ExternalLinkIcon aria-hidden className="size-3.5" />
+    </a>
+  );
+}
+
+const URL_IN_TEXT = /(https?:\/\/[^\s<>"')\]]+)/g;
+
+/** Words with any web address in them made a link that opens in a new tab, and allowed to wrap anywhere. */
+export function Linkified({ text }: { text: string }) {
+  const parts = text.split(URL_IN_TEXT);
+  return (
+    <>
+      {parts.map((part, index) => {
+        const href = index % 2 === 1 ? safeUrl(part) : null;
+        return href ? (
+          <a
+            className="break-all font-medium text-primary underline underline-offset-2"
+            href={href}
+            // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string, in order
+            key={index}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {part}
+          </a>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string, in order
+          <span key={index}>{part}</span>
+        );
+      })}
+    </>
+  );
+}
 
 /** The frame every display card shares: an eyebrow label with a small note beside it, then the body. */
 export function CardShell({
@@ -19,7 +80,7 @@ export function CardShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-slot={slot}>
+    <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot={slot}>
       {label || note ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           {label ? (

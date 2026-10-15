@@ -4,6 +4,7 @@ import { ChatReplies, ChatRepliesRow, ChatReply } from "@momentumworld/ui-react"
 import { useState } from "react";
 
 import type { CardReplies as CardRepliesShape, CardReply } from "../../types";
+import { safeUrl } from "./card-shell";
 
 export interface CardRepliesProps {
   replies?: CardRepliesShape | null;
@@ -31,6 +32,12 @@ export function CardReplies({ replies, onReply, settled, disabled }: CardReplies
     ) : null;
   }
   const act = (reply: CardReply) => {
+    if (reply.action === "open") {
+      // A page in a new tab; the card stays answerable for when they come back ("Done").
+      const href = safeUrl(reply.url);
+      if (href) window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
     if (reply.action === "compose") {
       onReply(reply);
       return;
