@@ -31,6 +31,30 @@ describe("the controller", () => {
     vi.clearAllMocks();
   });
 
+  it("tells the page something changed once a turn in which a tool ran is over — and not after one without", async () => {
+    api.conversation.mockResolvedValue(loaded);
+    const onDataChanged = vi.fn();
+    const turn = (events: object[]) =>
+      api.sendMessage.mockImplementationOnce(async (_text: string, _extras: unknown, onEvent: (event: object) => void) => {
+        for (const event of events) onEvent(event);
+      });
+    const { result } = renderHook(() => useAssistantController({ ...config, onDataChanged }));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    const tool = { id: "t1", role: "tool", content: "{}", created_at: "2026-10-15T12:00:00Z", tool_name: "linkedin_post_decide" };
+    turn([{ type: "tool_result", message: tool }, { type: "done" }]);
+    await act(async () => {
+      await result.current.send("Please approve it");
+    });
+    expect(onDataChanged).toHaveBeenCalledWith("write");
+    onDataChanged.mockClear();
+    turn([{ type: "done" }]);
+    await act(async () => {
+      await result.current.send("Thanks");
+    });
+    expect(onDataChanged).not.toHaveBeenCalledWith("write");
+  });
+
   it("says the conversation did not load, instead of greeting a returning person as new, and can try again", async () => {
     api.conversation.mockRejectedValueOnce(new Error("502")).mockResolvedValue(loaded);
     const { result } = renderHook(() => useAssistantController(config));
