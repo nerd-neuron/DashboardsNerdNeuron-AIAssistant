@@ -40,6 +40,21 @@ function pane(replace?: React.ReactNode) {
   return container.querySelector<HTMLElement>("[data-slot='assistant-pane']") as HTMLElement;
 }
 
+describe("the page's own control beside the name", () => {
+  it("is drawn on the name chip, and can be pressed", async () => {
+    const onPress = vi.fn();
+    const { getByRole } = render(
+      <AssistantProvider config={{ ...config, nameAction: <button onClick={onPress} type="button">Your account</button> }}>
+        <AssistantPane variant="stage" />
+      </AssistantProvider>,
+    );
+    const button = getByRole("button", { name: "Your account" });
+    expect(button.closest("[data-slot='assistant-name']")?.textContent).toContain("Ada");
+    button.click();
+    expect(onPress).toHaveBeenCalled();
+  });
+});
+
 describe("a chat with no tasks of its own", () => {
   it("draws no Tasks pill over the composer", () => {
     const shown = render(

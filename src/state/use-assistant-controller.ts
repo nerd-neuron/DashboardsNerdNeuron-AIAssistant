@@ -136,9 +136,9 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     [refreshTasks],
   );
 
-  // A tool ran in this turn: once it ends, the page is told something may have changed — whether or not an
-  // approval card was involved (production, 2026-10-15: a post approved through the chat stayed "waiting" on its tab).
-  const toolsRan = useRef(false);
+  // Once a turn ends the page is told something may have changed — by a tool she ran, or by a tap on her card that
+  // the server answered itself — whether or not an approval card was involved (production, 2026-10-15: a post
+  // approved through the chat stayed "waiting" on its tab). The page's check is one light read.
   const onStream = useCallback(
     (clientKey: string | null) => (event: StreamEvent) => {
       switch (event.type) {
@@ -159,7 +159,6 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
         case "tool_result":
           dispatch({ type: "upsert", messages: [event.message] });
           noticeChanges(event.message);
-          toolsRan.current = true;
           break;
         case "pending_approvals":
           dispatch({ type: "approvals", approvals: event.approvals });
@@ -172,10 +171,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
         case "done":
           dispatch({ type: "stream_end" });
           dispatch({ type: "approvals", approvals: event.pending_approvals ?? [] });
-          if (toolsRan.current) {
-            toolsRan.current = false;
-            configRef.current.onDataChanged?.("write");
-          }
+          configRef.current.onDataChanged?.("write");
           break;
       }
     },

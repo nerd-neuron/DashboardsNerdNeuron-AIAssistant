@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-
 /* ------------------------------------------------------------------ wire types */
+
+import type { ReactNode } from "react";
 
 import type { CardBlock } from "./types-cards";
 
@@ -382,6 +382,11 @@ export interface AssistantConfig {
   /** The page's own operating guide for the assistant, below the platform's rules. */
   instructions?: string | (() => string);
   persona?: AssistantPersona;
+  /**
+   * Drawn beside the assistant's name, on its chip under the portrait: the page's own control there — an account
+   * button that opens the person's details and Log out. Read at render.
+   */
+  nameAction?: ReactNode | (() => ReactNode);
   /** Ada's first words when nothing has been said yet (read at render). */
   opening?: AssistantOpening | (() => AssistantOpening | null | undefined);
   /** The event whose tasks the Tasks pill counts (the one on screen), read when tasks load. */
