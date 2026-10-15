@@ -91,6 +91,69 @@ describe("QuestionCard", () => {
     expect(onAnswer).toHaveBeenCalledWith({ size: { selected: [], other: "About 12" } }, "About 12");
   });
 
+  it("a typed answer is a field from the start, with the phone's keyboard and Send", () => {
+    const onAnswer = vi.fn();
+    const phone: QuestionsBlock = {
+      type: "questions",
+      request_id: "r9",
+      questions: [
+        {
+          id: "phone",
+          header: "Your mobile",
+          question: "Your mobile number, with the country code",
+          input: "tel",
+          options: [{ label: "Skip for now", description: "I’ll remind you by email and text" }],
+        },
+      ],
+    };
+    render(<QuestionCard block={phone} onAnswer={onAnswer} />);
+    const field = screen.getByLabelText("Your mobile number, with the country code");
+    expect(field.getAttribute("type")).toBe("tel");
+    expect(field.getAttribute("inputmode")).toBe("tel");
+    expect(field.getAttribute("autocomplete")).toBe("tel");
+    const send = screen.getByRole("button", { name: "Send" });
+    fireEvent.change(field, { target: { value: "+1 408" } });
+    expect(send).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: "+1 408 555 0100" } });
+    expect(send).toHaveProperty("disabled", false);
+    fireEvent.click(send);
+    expect(onAnswer).toHaveBeenCalledWith({ phone: { selected: [], other: "+1 408 555 0100" } }, "+1 408 555 0100");
+  });
+
+  it("a typed answer's way out is a small link that answers at once, without what was half-typed", () => {
+    const onAnswer = vi.fn();
+    const code: QuestionsBlock = {
+      type: "questions",
+      request_id: "r10",
+      questions: [
+        {
+          id: "phone_code",
+          header: "The code",
+          question: "The code I texted you",
+          input: "code",
+          options: [{ label: "Text me a new code" }, { label: "Skip for now" }],
+        },
+      ],
+    };
+    render(<QuestionCard block={code} onAnswer={onAnswer} />);
+    expect(screen.getByLabelText("The code I texted you").getAttribute("autocomplete")).toBe("one-time-code");
+    fireEvent.change(screen.getByLabelText("The code I texted you"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(onAnswer).toHaveBeenCalledWith({ phone_code: { selected: ["Skip for now"] } }, "Skip for now");
+  });
+
+  it("a typed answer reads back the number that was sent", () => {
+    const block: QuestionsBlock = {
+      type: "questions",
+      request_id: "r11",
+      questions: [{ id: "zip", header: "Zip", question: "Your zip code", input: "zip", options: [] }],
+      answers: { zip: { selected: [], other: "94107" } },
+    };
+    render(<QuestionCard block={block} onAnswer={vi.fn()} />);
+    expect((screen.getByLabelText("Your zip code") as HTMLInputElement).value).toBe("94107");
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+  });
+
   it("reads back what was answered", () => {
     render(<QuestionCard block={{ ...one, answers: { size: { selected: ["30 guests"] } } }} onAnswer={vi.fn()} />);
     expect(screen.getByRole("button", { name: /30 guests/ }).getAttribute("aria-pressed")).toBe("true");

@@ -1,0 +1,110 @@
+"use client";
+
+import { ChatReply, Input } from "@momentumworld/ui-react";
+import type { HTMLAttributes } from "react";
+
+import type { AssistantQuestion, QuestionInput } from "../../types";
+
+/** What each kind of typed answer asks of the field: the keyboard a phone opens, what autofill offers, the hint. */
+const FIELDS: Record<
+  QuestionInput,
+  { type: string; inputMode: HTMLAttributes<HTMLInputElement>["inputMode"]; autoComplete: string; placeholder: string }
+> = {
+  tel: { type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: "+1 408 555 0100" },
+  code: { type: "text", inputMode: "numeric", autoComplete: "one-time-code", placeholder: "123456" },
+  zip: { type: "text", inputMode: "numeric", autoComplete: "postal-code", placeholder: "94107" },
+  email: { type: "email", inputMode: "email", autoComplete: "email", placeholder: "you@company.com" },
+  text: { type: "text", inputMode: "text", autoComplete: "off", placeholder: "Your answer…" },
+};
+
+/** Enough to send: a phone has seven digits, a code four; anything else, a word. The backend checks the rest. */
+export function typedReady(input: QuestionInput, value: string): boolean {
+  const text = value.trim();
+  const digits = text.replace(/\D/g, "").length;
+  if (input === "tel") return digits >= 7;
+  if (input === "code") return digits >= 4;
+  if (input === "email") return /\S+@\S+\.\S+/.test(text);
+  return text.length > 0;
+}
+
+export interface TypedAnswerProps {
+  question: AssistantQuestion & { input: QuestionInput };
+  value: string;
+  onChange: (value: string) => void;
+  /** The card's only question: the field has its own Send, and Enter sends. Otherwise the card's Continue does. */
+  alone: boolean;
+  onSend: () => void;
+  /** The card's other way out ("Skip for now", "Text me a new code"), drawn as quiet links under the field. */
+  onPick: (label: string) => void;
+  picked: string[];
+  /** What was answered, once it was: the field shows it and nothing can be changed. */
+  answer: string | null;
+  locked: boolean;
+}
+
+/**
+ * A question whose answer is typed — a phone number, a texted code, a zip code. The field is there when the card
+ * opens, with the keyboard that answer needs, and Send beside it; the card's options ("Skip for now") sit under it
+ * as small links. A dashed "+ Type your number" chip after a full-width "Skip for now" row read as a list of
+ * choices, and people skipped (2026-10-15).
+ */
+export function TypedAnswer({ question, value, onChange, alone, onSend, onPick, picked, answer, locked }: TypedAnswerProps) {
+  const field = FIELDS[question.input] ?? FIELDS.text;
+  const ready = typedReady(question.input, value);
+  return (
+    <div className="flex flex-col gap-2.5" data-input={question.input} data-slot="assistant-question-typed">
+      <form
+        className="flex items-center gap-2"
+        data-ada-item=""
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (alone && ready && !locked) onSend();
+        }}
+      >
+        <Input
+          aria-label={question.question}
+          autoComplete={field.autoComplete}
+          // 16px: a smaller field makes a phone zoom the page when it takes focus.
+          className="h-11 min-w-0 flex-1 rounded-xl text-base"
+          disabled={locked}
+          enterKeyHint={alone ? "send" : "next"}
+          inputMode={field.inputMode}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={question.other_placeholder || field.placeholder}
+          readOnly={answer !== null}
+          type={field.type}
+          value={answer ?? value}
+        />
+        {alone && answer === null ? (
+          <ChatReply className="h-11 shrink-0" disabled={!ready || locked} type="submit" variant="primary">
+            Send
+          </ChatReply>
+        ) : null}
+      </form>
+      {question.options.length ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1" data-ada-item="">
+          {question.options.map((option) => {
+            const on = picked.includes(option.label);
+            return (
+              <button
+                aria-pressed={on}
+                className={`cursor-pointer text-sm underline-offset-4 transition-colors hover:underline disabled:pointer-events-none disabled:opacity-60 ${
+                  on ? "font-medium text-foreground underline" : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-selected={on ? "" : undefined}
+                data-slot="assistant-question-option"
+                disabled={locked}
+                key={option.label}
+                onClick={() => onPick(option.label)}
+                title={option.description || undefined}
+                type="button"
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}

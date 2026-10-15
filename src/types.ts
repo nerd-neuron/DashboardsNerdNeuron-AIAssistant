@@ -61,6 +61,9 @@ export interface QuestionOption {
   selected?: boolean;
 }
 
+/** A question whose answer is typed, and what kind: it decides the keyboard, autofill and what is enough to send. */
+export type QuestionInput = "tel" | "code" | "zip" | "email" | "text";
+
 export interface AssistantQuestion {
   id: string;
   header: string;
@@ -72,6 +75,11 @@ export interface AssistantQuestion {
   other_label?: string;
   /** The type-in field's hint ("+1 408 555 0100"); "Your answer…" when absent. */
   other_placeholder?: string;
+  /**
+   * The answer is typed: the card opens on a real field with Send, and its options ("Skip for now") become small
+   * links under it. Without it, typing is the dashed "+ Add" chip after the options.
+   */
+  input?: QuestionInput;
 }
 
 export interface QuestionAnswer {

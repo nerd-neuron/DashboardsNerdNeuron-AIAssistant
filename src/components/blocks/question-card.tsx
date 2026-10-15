@@ -5,6 +5,7 @@ import { CheckIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
+import { TypedAnswer, typedReady } from "./typed-answer";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
@@ -77,8 +78,8 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     if (single) submit(collect(updated));
   };
 
-  const ready = block.questions.every(
-    (question) => (picked[question.id]?.length ?? 0) > 0 || Boolean(others[question.id]),
+  const ready = block.questions.every((question) =>
+    (picked[question.id]?.length ?? 0) > 0 || (question.input ? typedReady(question.input, others[question.id] ?? "") : Boolean(others[question.id])),
   );
 
   const several = block.questions.length > 1;
@@ -92,6 +93,34 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
           const own = others[question.id];
           const locked = Boolean(answered) || sent || disabled;
           const rows = describes(question);
+          if (question.input) {
+            const input = question.input;
+            return (
+              <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
+                <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
+                <TypedAnswer
+                  alone={block.questions.length === 1}
+                  answer={chosen ? (chosen.other ?? null) : null}
+                  locked={Boolean(locked)}
+                  onChange={(value) => {
+                    setOthers({ ...others, [question.id]: value });
+                    // Typing is the answer: a link picked before it no longer is.
+                    if (value && picked[question.id]?.length) setPicked({ ...picked, [question.id]: [] });
+                  }}
+                  onPick={(label) => {
+                    // "Skip for now" on its own card answers at once, without whatever was half-typed.
+                    if (single) return submit({ [question.id]: { selected: [label] } });
+                    setOthers({ ...others, [question.id]: "" });
+                    toggle(question, label);
+                  }}
+                  onSend={() => submit({ [question.id]: { selected: [], other: (others[question.id] ?? "").trim() } })}
+                  picked={selected}
+                  question={{ ...question, input }}
+                  value={others[question.id] ?? ""}
+                />
+              </fieldset>
+            );
+          }
           const addField =
             !answered && !sent && question.allow_other !== false && !own ? (
               adding === question.id ? (
