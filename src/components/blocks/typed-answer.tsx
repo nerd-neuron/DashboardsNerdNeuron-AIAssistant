@@ -15,6 +15,8 @@ const FIELDS: Record<
   zip: { type: "text", inputMode: "numeric", autoComplete: "postal-code", placeholder: "94107" },
   email: { type: "email", inputMode: "email", autoComplete: "email", placeholder: "you@company.com" },
   text: { type: "text", inputMode: "text", autoComplete: "off", placeholder: "Your answer…" },
+  number: { type: "text", inputMode: "decimal", autoComplete: "off", placeholder: "12" },
+  url: { type: "url", inputMode: "url", autoComplete: "url", placeholder: "linkedin.com/in/you" },
 };
 
 /** Enough to send: a phone has seven digits, a code four; anything else, a word. The backend checks the rest. */
@@ -24,6 +26,8 @@ export function typedReady(input: QuestionInput, value: string): boolean {
   if (input === "tel") return digits >= 7;
   if (input === "code") return digits >= 4;
   if (input === "email") return /\S+@\S+\.\S+/.test(text);
+  if (input === "number") return /^-?\d+(\.\d+)?$/.test(text.replace(/,/g, ""));
+  if (input === "url") return /\S+\.\S+/.test(text);
   return text.length > 0;
 }
 

@@ -110,11 +110,17 @@ export class AssistantApi {
   conversation(beforeSeq?: number | null, limit = 30): Promise<ConversationPayload> {
     const query = new URLSearchParams({ limit: String(limit) });
     if (beforeSeq != null) query.set("before_seq", String(beforeSeq));
+    if (this.config.conversationId) query.set("conversation", this.config.conversationId);
     return this.request(`/agent-mode/assistant/conversation/?${query.toString()}`);
   }
 
   resume(): Promise<{ status: string; ran: boolean }> {
-    return this.request("/agent-mode/assistant/resume/", { body: this.pageBody() });
+    return this.request("/agent-mode/assistant/resume/", { body: { ...this.pageBody(), ...this.named() } });
+  }
+
+  /** The chat the page named (`conversationId`), for a body; nothing for the one conversation. */
+  private named(): { conversation_id?: string } {
+    return this.config.conversationId ? { conversation_id: this.config.conversationId } : {};
   }
 
   async sendMessage(message: string, extras: SendExtras, onEvent: (event: StreamEvent) => void, signal?: AbortSignal) {
@@ -125,6 +131,7 @@ export class AssistantApi {
       const form = new FormData();
       form.append("client_id", this.config.clientId);
       form.append("message", message);
+      if (this.config.conversationId) form.append("conversation_id", this.config.conversationId);
       for (const file of extras.files) form.append("files", file, file.name);
       if (extras.idempotencyKey) form.append("idempotency_key", extras.idempotencyKey);
       if (typeof page.client_instructions === "string") form.append("client_instructions", page.client_instructions);
@@ -137,6 +144,7 @@ export class AssistantApi {
       body = JSON.stringify({
         client_id: this.config.clientId,
         message,
+        ...this.named(),
         ...(extras.idempotencyKey ? { idempotency_key: extras.idempotencyKey } : {}),
         ...(extras.answers ? { question_answers: answersBody(extras.answers) } : {}),
         ...(extras.captures?.length ? { captures: extras.captures } : {}),

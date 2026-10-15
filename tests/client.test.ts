@@ -51,6 +51,24 @@ describe("AssistantApi", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/agent-mode/assistant/tasks/?event=e1&client_id=agm_test");
   });
 
+  it("a chat the server named (a club's invitation page) is the one read, resumed and written to", async () => {
+    const named = { ...config, conversationId: "c-club" };
+    const fetchMock = vi.fn(async (url: string) =>
+      String(url).includes("/chat/stream/")
+        ? new Response(streamOf('data: {"type":"done"}\n\n'), { status: 200 })
+        : new Response(JSON.stringify({ status: "success", ran: false, conversation_id: "c-club" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const api = new AssistantApi(() => named);
+    await api.conversation();
+    await api.resume();
+    await api.sendMessage("Hi", {}, () => undefined);
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0][0]).toContain("/agent-mode/assistant/conversation/?limit=30&conversation=c-club");
+    expect(JSON.parse(String(calls[1][1].body)).conversation_id).toBe("c-club");
+    expect(JSON.parse(String(calls[2][1].body)).conversation_id).toBe("c-club");
+  });
+
   it("refuses to call without a token", async () => {
     const api = new AssistantApi(() => ({ ...config, getAccessToken: () => null }));
     await expect(api.plan()).rejects.toThrow("signed in");

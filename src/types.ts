@@ -62,7 +62,7 @@ export interface QuestionOption {
 }
 
 /** A question whose answer is typed, and what kind: it decides the keyboard, autofill and what is enough to send. */
-export type QuestionInput = "tel" | "code" | "zip" | "email" | "text";
+export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url";
 
 export interface AssistantQuestion {
   id: string;
@@ -370,6 +370,12 @@ export interface FocusSwitchTarget {
 export interface AssistantConfig {
   clientId: string;
   apiBaseUrl: string;
+  /**
+   * A chat other than the person's one conversation with this assistant — their chat on a club's invitation page,
+   * as the server named it. Loaded, resumed and written to instead; the server answers with the one conversation
+   * for any id that is not the caller's own such chat. Leave it out everywhere else.
+   */
+  conversationId?: string;
   getAccessToken: () => Promise<string | null | undefined> | string | null | undefined;
   /** Read on every send: where the person is. */
   getPageContext?: () => AssistantPageContext | null | undefined;

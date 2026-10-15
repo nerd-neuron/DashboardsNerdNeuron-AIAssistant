@@ -28,6 +28,8 @@ export interface AssistantPaneProps {
    * conversation when it is done. The pane, its motion and its tasks stay mounted around it.
    */
   replace?: ReactNode;
+  /** The Tasks pill and panel; off where the chat has no tasks of its own (a club's invitation page). */
+  tasks?: boolean;
 }
 
 /**
@@ -87,7 +89,7 @@ function useChromeHeights(replaced: boolean) {
  * with a deepening blur and a wash of the page colour behind it, so a message passing under
  * either softens away instead of being cut off by a line.
  */
-export function AssistantPane({ variant = "docked", className, replace }: AssistantPaneProps) {
+export function AssistantPane({ variant = "docked", className, replace, tasks = true }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
@@ -169,7 +171,7 @@ export function AssistantPane({ variant = "docked", className, replace }: Assist
           <Composer centered={stage} />
         </div>
       )}
-      <AssistantTasksPanel />
+      {tasks ? <AssistantTasksPanel /> : null}
     </ChatStage>
   );
 }

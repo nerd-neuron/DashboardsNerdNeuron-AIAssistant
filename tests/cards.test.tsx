@@ -142,6 +142,23 @@ describe("QuestionCard", () => {
     expect(onAnswer).toHaveBeenCalledWith({ phone_code: { selected: ["Skip for now"] } }, "Skip for now");
   });
 
+  it("a number or a link has its own keyboard and is sent only once it is one", () => {
+    const onAnswer = vi.fn();
+    const block: QuestionsBlock = {
+      type: "questions",
+      request_id: "r12",
+      questions: [{ id: "size", header: "Size", question: "How many people on your team?", input: "number", options: [] }],
+    };
+    render(<QuestionCard block={block} onAnswer={onAnswer} />);
+    const field = screen.getByLabelText("How many people on your team?");
+    expect(field.getAttribute("inputmode")).toBe("decimal");
+    fireEvent.change(field, { target: { value: "about ten" } });
+    expect(screen.getByRole("button", { name: "Send" })).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: "1,200" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onAnswer).toHaveBeenCalledWith({ size: { selected: [], other: "1,200" } }, "1,200");
+  });
+
   it("a typed answer reads back the number that was sent", () => {
     const block: QuestionsBlock = {
       type: "questions",

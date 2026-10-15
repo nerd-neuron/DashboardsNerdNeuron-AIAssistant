@@ -69,15 +69,19 @@ function newKey(): string {
 /**
  * Everything the assistant does, as one hook: the ONE conversation (loaded, then kept live by
  * the stream and the socket), sending, approvals, the Tasks the person sees, and the composer's
- * draft so a page can put words in it ("Ask Ada"). There is no conversation id in the API of
- * this hook on purpose — an assistant has one, and the server decides which.
+ * draft so a page can put words in it ("Ask Ada"). An assistant has one conversation and the server
+ * decides which — except a chat the server itself named for a page (`config.conversationId`, a club's
+ * invitation page), which a change of reloads like a change of agent.
  */
 export function useAssistantController(config: AssistantConfig): AssistantController {
   const configRef = useRef(config);
   configRef.current = config;
-  // One client per agent and backend; every other setting is read through the ref at call time.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rebuilt only when the agent or backend changes
-  const api = useMemo(() => new AssistantApi(() => configRef.current), [config.clientId, config.apiBaseUrl]);
+  // One client per agent, backend and named chat; every other setting is read through the ref at call time.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rebuilt only when the agent, backend or named chat changes
+  const api = useMemo(
+    () => new AssistantApi(() => configRef.current),
+    [config.clientId, config.apiBaseUrl, config.conversationId],
+  );
 
   const [state, dispatch] = useReducer(messagesReducer, initialMessages);
   const [ready, setReady] = useState(false);
