@@ -129,6 +129,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                       ? "flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-border border-dashed px-3.5 py-2.5 text-left text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
                       : "inline-flex cursor-pointer items-center gap-1 rounded-full border border-border border-dashed px-3 py-1.5 text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
                   }
+                  data-ada-item=""
                   disabled={disabled}
                   onClick={() => setAdding(question.id)}
                   type="button"
