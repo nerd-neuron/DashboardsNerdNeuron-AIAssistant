@@ -134,7 +134,17 @@ function LiveBubble({ streaming, activity }: { streaming: string; activity: stri
             <span className="ada-shimmer text-sm" key={activity ?? "thinking"} data-ada-chip="">
               {activity ? `${activity}…` : "Thinking…"}
             </span>
-            {seconds >= 2 ? <span className="text-muted-foreground text-xs tabular-nums">{seconds}s</span> : null}
+            {/* Its room is kept from the start and the count fades in: appearing at two seconds, it widened the
+                bubble with a jump (2026-10-15). */}
+            <span
+              aria-hidden={seconds < 2}
+              className={cn(
+                "min-w-[3ch] text-right text-muted-foreground text-xs tabular-nums transition-opacity duration-300",
+                seconds >= 2 ? "opacity-100" : "opacity-0",
+              )}
+            >
+              {seconds >= 2 ? `${seconds}s` : ""}
+            </span>
           </div>
         )}
       </ChatMessage>
@@ -223,6 +233,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
   const unanswered = ready && !busy && !streaming ? unansweredIndex(messages) : -1;
   const entering = useEntrances(messages, ready, streaming, assistant.loads);
+  const activity = streaming ? null : runningActivity(messages, assistant.config.describeTool);
   const finishedCalls = useMemo(
     () => new Set(messages.filter((m) => m.role === "tool" && m.tool_call_id).map((m) => m.tool_call_id as string)),
     [messages],
@@ -318,8 +329,9 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
               </div>
             );
           })}
-          {streaming || busy ? (
-            <LiveBubble activity={streaming ? null : runningActivity(messages, assistant.config.describeTool)} streaming={streaming} />
+          {/* Once her answer is on screen and nothing runs, the turn is only closing: no bubble drawn under it. */}
+          {streaming || (busy && (activity || !assistant.answered)) ? (
+            <LiveBubble activity={activity} streaming={streaming} />
           ) : null}
         </div>
       </ChatMessages>

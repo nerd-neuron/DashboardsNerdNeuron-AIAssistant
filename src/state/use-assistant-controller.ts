@@ -24,6 +24,8 @@ export interface AssistantController {
   error: string | null;
   messages: AssistantMessage[];
   streaming: string;
+  /** This turn's answer is on screen and nothing else is running: the turn is only closing. */
+  answered: boolean;
   approvals: ReturnType<typeof messagesReducer>["approvals"];
   hasMore: boolean;
   /** How many times the conversation has been read whole — what such a read brings is history. */
@@ -89,9 +91,13 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   // Read synchronously by send and resolveApproval: a callback drawn in an earlier render (the
   // switch card, after its wait) must still see a turn that started since.
   const busyRef = useRef(false);
+  // Her answer to this turn is on screen and nothing else is running: the turn is only closing. The live bubble stays
+  // away then — drawn again under her answer it flashed "Thinking… 2s" and jumped (2026-10-15).
+  const [answered, setAnswered] = useState(false);
   const markBusy = useCallback((next: boolean) => {
     busyRef.current = next;
     setBusy(next);
+    if (next) setAnswered(false);
   }, []);
   const [loadFailed, setLoadFailed] = useState(false);
   const [bootNonce, setBootNonce] = useState(0);
@@ -150,13 +156,17 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
           else dispatch({ type: "upsert", messages: [event.message] });
           break;
         case "text_delta":
+          setAnswered(false);
           dispatch({ type: "delta", text: event.delta });
           break;
         case "assistant_message":
           dispatch({ type: "stream_end" });
           dispatch({ type: "upsert", messages: [event.message] });
+          // An answer — unless it is a call to a tool, which she is about to run.
+          setAnswered(!(event.message.tool_calls ?? []).length);
           break;
         case "tool_result":
+          setAnswered(false);
           dispatch({ type: "upsert", messages: [event.message] });
           noticeChanges(event.message);
           break;
@@ -417,6 +427,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     error,
     messages: state.messages,
     streaming: state.streaming,
+    answered,
     approvals: state.approvals,
     hasMore: state.hasMore,
     loads: state.loads,

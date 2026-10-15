@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const api = {
@@ -26,7 +26,7 @@ vi.mock("../src/api/realtime", () => ({
 }));
 
 import { AssistantPane } from "../src/components/assistant-pane";
-import { AssistantProvider } from "../src/context";
+import { AssistantProvider, useAssistant } from "../src/context";
 import type { AssistantConfig } from "../src/types";
 
 const config: AssistantConfig = { clientId: "agm_x", apiBaseUrl: "http://api", getAccessToken: () => "t" };
@@ -39,6 +39,48 @@ function pane(replace?: React.ReactNode) {
   );
   return container.querySelector<HTMLElement>("[data-slot='assistant-pane']") as HTMLElement;
 }
+
+describe("the thinking bubble", () => {
+  it("does not come back under her answer while the turn is only closing", async () => {
+    let send: ((text: string) => Promise<void>) | null = null;
+    function Grab() {
+      send = useAssistant().send;
+      return null;
+    }
+    let release: () => void = () => undefined;
+    api.sendMessage.mockImplementation(async (_text: string, _extras: unknown, onEvent: (event: object) => void) => {
+      onEvent({ type: "text_delta", delta: "Because it shows" });
+      onEvent({
+        type: "assistant_message",
+        message: {
+          id: "a1",
+          role: "assistant",
+          content: "Because it shows who you sell to.",
+          created_at: new Date(Date.now() + 1000).toISOString(),
+        },
+      });
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      onEvent({ type: "done" });
+    });
+    const { container } = render(
+      <AssistantProvider config={config}>
+        <Grab />
+        <AssistantPane variant="stage" />
+      </AssistantProvider>,
+    );
+    await waitFor(() => expect(send).not.toBeNull());
+    await waitFor(() => expect(api.conversation).toHaveBeenCalled());
+    act(() => {
+      void send?.("Why do you need my website?");
+    });
+    expect(await screen.findByText("Because it shows who you sell to.")).toBeTruthy();
+    // Still busy (the turn has not closed), yet nothing says "Thinking…" under the answer.
+    expect(container.querySelector("[data-slot='assistant-thinking']")).toBeNull();
+    await act(async () => release());
+  });
+});
 
 describe("the page's own control beside the name", () => {
   it("is drawn on the name chip, and can be pressed", async () => {
