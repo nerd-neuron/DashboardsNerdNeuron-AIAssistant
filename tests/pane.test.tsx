@@ -40,6 +40,25 @@ function pane(replace?: React.ReactNode) {
   return container.querySelector<HTMLElement>("[data-slot='assistant-pane']") as HTMLElement;
 }
 
+describe("a chat with no tasks of its own", () => {
+  it("draws no Tasks pill over the composer", () => {
+    const shown = render(
+      <AssistantProvider config={config}>
+        <AssistantPane variant="stage" />
+      </AssistantProvider>,
+    );
+    expect(shown.container.querySelector("[data-slot='assistant-tasks-pill']")).not.toBeNull();
+    shown.unmount();
+    const { container } = render(
+      <AssistantProvider config={config}>
+        <AssistantPane tasks={false} variant="stage" />
+      </AssistantProvider>,
+    );
+    expect(container.querySelector("[data-slot='assistant-composer']")).not.toBeNull();
+    expect(container.querySelector("[data-slot='assistant-tasks-pill']")).toBeNull();
+  });
+});
+
 describe("the pane's chrome floats over the conversation", () => {
   it("puts Ada's header and the composer in floating chrome, each over a gradual blur", async () => {
     const root = pane();

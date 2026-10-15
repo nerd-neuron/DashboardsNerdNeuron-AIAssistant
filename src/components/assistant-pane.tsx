@@ -168,7 +168,7 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
               })}
             </div>
           ) : null}
-          <Composer centered={stage} />
+          <Composer centered={stage} tasks={tasks} />
         </div>
       )}
       {tasks ? <AssistantTasksPanel /> : null}

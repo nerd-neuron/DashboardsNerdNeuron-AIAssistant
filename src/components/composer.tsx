@@ -14,7 +14,7 @@ import { TasksPill } from "./tasks-pill";
  * it, and send — plus the Tasks pill above it. There is no "new chat" and there never will
  * be: every word goes to the one conversation, which keeps the whole context.
  */
-export function Composer({ centered = false }: { centered?: boolean }) {
+export function Composer({ centered = false, tasks = true }: { centered?: boolean; tasks?: boolean }) {
   const assistant = useAssistant();
   const { config, draft, setDraft, busy, focusSignal, captures } = assistant;
   const [files, setFiles] = useState<File[]>([]);
@@ -47,9 +47,11 @@ export function Composer({ centered = false }: { centered?: boolean }) {
       data-busy={busy ? "" : undefined}
       data-slot="assistant-composer"
     >
-      <div className="mb-2 flex justify-center">
-        <TasksPill />
-      </div>
+      {tasks ? (
+        <div className="mb-2 flex justify-center">
+          <TasksPill />
+        </div>
+      ) : null}
       <ChatInput
         className="bg-transparent p-0"
         endAdornment={
