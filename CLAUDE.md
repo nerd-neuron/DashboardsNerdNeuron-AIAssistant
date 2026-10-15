@@ -27,7 +27,14 @@ rules that keep it what it is.
 
 ## Releasing
 
-Same flow as agent-react (its `CLAUDE.md`, "Publishing"): bump `version`, `pnpm build`,
+Bump `version` in `package.json`, commit it to main, then run **Publish to npm**
+(`.github/workflows/publish.yml`) from the Actions tab. It publishes through npm Trusted Publishing,
+with no token anywhere: the package's trusted publisher on npmjs.com names org `Momentumos`, repo
+`DashboardsCountryClub-AIAssistant`, workflow `publish.yml`, no environment, with "Allow npm publish"
+ticked. It refuses a version that is already on npm.
+
+If that run ends in `ENEEDAUTH`, the trusted publisher is missing or wrong. Fall back to the manual
+flow, the same as agent-react (its `CLAUDE.md`, "Publishing"): bump `version`, `pnpm build`,
 `pnpm pack --out ./package.tgz`, then with an EMPTY userconfig (the Mac's `~/.npmrc` holds a dead
 token) `npm login --auth-type=web` and `npm publish ./package.tgz --access public --auth-type=web`,
 both under `script -q /dev/null`, in the background, handing the approval URLs to the owner.
