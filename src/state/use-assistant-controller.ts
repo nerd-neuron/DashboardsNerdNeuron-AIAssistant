@@ -68,6 +68,24 @@ function newKey(): string {
     : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Waits between the boot's resume attempts. The resume is what opens a link's first turn (its setup): one that
+ *  failed on a server blip left the person facing an empty chat, and their first words reached the model with no
+ *  setup at all (production, 2026-10-15). A refusal (4xx) is final; a 5xx or a dropped connection is tried again. */
+export const RESUME_RETRY_MS = [1500, 4000];
+
+export async function resumeWithRetry<T>(call: () => Promise<T>, cancelled: () => boolean, waits = RESUME_RETRY_MS): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await call();
+    } catch (caught) {
+      const status = caught instanceof AssistantApiError ? caught.status : 0;
+      const retryable = status === 0 || status >= 500;
+      if (!retryable || attempt >= waits.length || cancelled()) throw caught;
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
+  }
+}
+
 /**
  * Everything the assistant does, as one hook: the ONE conversation (loaded, then kept live by
  * the stream and the socket), sending, approvals, the Tasks the person sees, and the composer's
@@ -225,7 +243,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
         } else {
           markBusy(true);
           try {
-            const resumed = await api.resume();
+            const resumed = await resumeWithRetry(() => api.resume(), () => cancelled);
             if (resumed?.ran && !cancelled) await loadConversation();
           } catch {
             // No status line this time — the conversation is still there.

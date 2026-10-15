@@ -159,6 +159,20 @@ describe("QuestionCard", () => {
     expect(onAnswer).toHaveBeenCalledWith({ size: { selected: [], other: "1,200" } }, "1,200");
   });
 
+  it("a question with nothing to tap is a field with Send, not an empty card with Add", () => {
+    const onAnswer = vi.fn();
+    const block: QuestionsBlock = {
+      type: "questions",
+      request_id: "r13",
+      questions: [{ id: "q1", header: "Your name", question: "What should your name read?", options: [] }],
+    };
+    render(<QuestionCard block={block} onAnswer={onAnswer} />);
+    expect(screen.queryByRole("button", { name: /Add/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("What should your name read?"), { target: { value: "Ana Ruiz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onAnswer).toHaveBeenCalledWith({ q1: { selected: [], other: "Ana Ruiz" } }, "Ana Ruiz");
+  });
+
   it("a typed answer reads back the number that was sent", () => {
     const block: QuestionsBlock = {
       type: "questions",

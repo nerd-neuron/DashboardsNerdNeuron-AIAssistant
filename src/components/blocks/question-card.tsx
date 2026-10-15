@@ -79,7 +79,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   };
 
   const ready = block.questions.every((question) =>
-    (picked[question.id]?.length ?? 0) > 0 || (question.input ? typedReady(question.input, others[question.id] ?? "") : Boolean(others[question.id])),
+    (picked[question.id]?.length ?? 0) > 0 || (question.input || question.options.length === 0 ? typedReady(question.input ?? "text", others[question.id] ?? "") : Boolean(others[question.id])),
   );
 
   const several = block.questions.length > 1;
@@ -93,8 +93,9 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
           const own = others[question.id];
           const locked = Boolean(answered) || sent || disabled;
           const rows = describes(question);
-          if (question.input) {
-            const input = question.input;
+          // Nothing to tap: the answer is typed, into a field with Send — not an empty card with a small "Add".
+          const input = question.input ?? (question.options.length === 0 ? "text" : undefined);
+          if (input) {
             return (
               <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
                 <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
