@@ -68,8 +68,10 @@ export function TypedAnswer({ question, value, onChange, alone, onSend, onPick, 
         <Input
           aria-label={question.question}
           autoComplete={field.autoComplete}
-          // 16px: a smaller field makes a phone zoom the page when it takes focus.
-          className="h-11 min-w-0 flex-1 rounded-xl text-base"
+          // The height goes on the field itself, not the kit's box around it: on the box it left the text at the
+          // top of a tall empty frame (2026-10-15). 42px + the border is the Send button's 44. 16px text: a smaller
+          // field makes a phone zoom the page when it takes focus.
+          className="min-w-0 flex-1 rounded-xl text-base [&>[data-slot=input]]:h-[42px] [&>[data-slot=input]]:leading-[42px]"
           disabled={locked}
           enterKeyHint={alone ? "send" : "next"}
           inputMode={field.inputMode}

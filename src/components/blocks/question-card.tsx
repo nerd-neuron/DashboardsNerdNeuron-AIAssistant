@@ -142,7 +142,11 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                   <Input
                     aria-label={`Your own answer to: ${question.question}`}
                     autoFocus
-                    className={rows ? "h-9 w-full rounded-xl" : "h-8 w-44 rounded-full"}
+                    className={
+                      rows
+                        ? "w-full rounded-xl [&>[data-slot=input]]:h-[34px] [&>[data-slot=input]]:leading-[34px]"
+                        : "w-44 rounded-full [&>[data-slot=input]]:h-[30px] [&>[data-slot=input]]:leading-[30px]"
+                    }
                     onChange={(event) => setTyped(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key === "Escape") setAdding(null);
