@@ -2,10 +2,11 @@
 
 import { ChatChoice, ChatChoices, ChatReply, Input } from "@momentumworld/ui-react";
 import { CheckIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { useOptionalAssistant } from "../../context";
 import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
-import { TypedAnswer, typedReady } from "./typed-answer";
+import { TypedAnswer, typedReady, typedValue } from "./typed-answer";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
@@ -40,6 +41,8 @@ function describes(question: AssistantQuestion): boolean {
  * what each choice means is read with it.
  */
 export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
+  const assistant = useOptionalAssistant();
+  const card = useRef<HTMLDivElement>(null);
   const answered = block.answers ?? null;
   // Pre-filled answers start ticked: Continue is ready at once, and every tick can still be undone.
   const [picked, setPicked] = useState<Record<string, string[]>>(() => prefilled(block.questions));
@@ -54,15 +57,29 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     return Object.fromEntries(
       block.questions.map((question) => [
         question.id,
-        { selected: source[question.id] ?? [], ...(others[question.id] ? { other: others[question.id] } : {}) },
+        {
+          selected: source[question.id] ?? [],
+          ...(others[question.id] ? { other: question.input ? typedValue(question.input, others[question.id]) : others[question.id] } : {}),
+        },
       ]),
     );
   };
 
-  const submit = (answers: QuestionAnswers) => {
+  // `typed`: sent with Enter (or Send) from a field that is spent with the card. The focus was lost with it, no ring
+  // anywhere (production, 2026-10-18). With a real keyboard it moves on to the composer, where the person types next;
+  // on a touch phone the field lets it go instead, so the keyboard closes and the next card can be seen — on the
+  // composer, the keyboard stayed open over it.
+  const submit = (answers: QuestionAnswers, typed = false) => {
     if (sent || disabled) return;
     setSent(true);
     onAnswer(answers, answerText(block.questions, answers));
+    if (!typed) return;
+    if (hasKeyboard()) {
+      assistant?.focusComposer();
+    } else {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && card.current?.contains(focused)) focused.blur();
+    }
   };
 
   const toggle = (question: AssistantQuestion, label: string) => {
@@ -85,7 +102,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const several = block.questions.length > 1;
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot="assistant-questions">
+    <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot="assistant-questions" ref={card}>
       <div className={several ? "grid gap-5 sm:grid-cols-2" : "flex flex-col gap-4"} data-slot="assistant-questions-grid">
         {block.questions.map((question) => {
           const chosen = answered?.[question.id];
@@ -114,7 +131,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     setOthers({ ...others, [question.id]: "" });
                     toggle(question, label);
                   }}
-                  onSend={() => submit({ [question.id]: { selected: [], other: (others[question.id] ?? "").trim() } })}
+                  onSend={() => submit({ [question.id]: { selected: [], other: typedValue(input, others[question.id] ?? "") } }, true)}
                   picked={selected}
                   question={{ ...question, input }}
                   value={others[question.id] ?? ""}
@@ -136,7 +153,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     setAdding(null);
                     setTyped("");
                     if (single) {
-                      submit({ [question.id]: { selected: [], other: value } });
+                      submit({ [question.id]: { selected: [], other: value } }, true);
                     }
                   }}
                 >
@@ -281,6 +298,11 @@ function OptionRow({
       </span>
     </button>
   );
+}
+
+/** A real keyboard and pointer, not a touch screen whose keyboard opens over the conversation. */
+function hasKeyboard(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
 }
 
 /** The options a card opens with ticked (`selected`), by question — one at most on a one-choice question. */

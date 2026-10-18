@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const api = {
@@ -26,6 +26,8 @@ vi.mock("../src/api/realtime", () => ({
 }));
 
 import { AssistantPane } from "../src/components/assistant-pane";
+import { Composer } from "../src/components/composer";
+import { MessageView } from "../src/components/message-view";
 import { AssistantProvider, useAssistant } from "../src/context";
 import type { AssistantConfig } from "../src/types";
 
@@ -161,5 +163,83 @@ describe("the pane's chrome floats over the conversation", () => {
     expect(replaced.style.paddingTop).toContain("var(--ada-head");
     expect(replaced.style.paddingTop).toContain("2rem");
     expect(root.querySelector("[data-slot='assistant-foot']")).toBeNull();
+  });
+});
+
+describe("a typed answer sent from its field", () => {
+  const FINE = "(hover: hover) and (pointer: fine)";
+
+  /** A phone question beside the composer, its field focused and filled, sent with Enter. */
+  async function sendFromField() {
+    api.sendMessage.mockImplementation(async (_text: string, _extras: unknown, onEvent: (event: object) => void) => {
+      onEvent({ type: "done" });
+    });
+    render(
+      <AssistantProvider config={config}>
+        <MessageView
+          message={{
+            id: "m1",
+            role: "assistant",
+            content: "",
+            created_at: "2026-10-18T10:00:00Z",
+            blocks: [
+              {
+                type: "questions",
+                request_id: "r1",
+                questions: [{ id: "phone", header: "Your mobile", question: "Your mobile number", input: "tel", options: [] }],
+              },
+            ],
+          }}
+          settled={false}
+        />
+        <Composer />
+      </AssistantProvider>,
+    );
+    await waitFor(() => expect(api.conversation).toHaveBeenCalled());
+    const field = screen.getByLabelText("Your mobile number") as HTMLInputElement;
+    await waitFor(() => expect(field.disabled).toBe(false));
+    field.focus();
+    fireEvent.change(field, { target: { value: "+1 408 555 0100" } });
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(api.sendMessage.mock.calls.at(-1)?.[0]).toBe("+1 408 555 0100"));
+    return { field, composer: screen.getByPlaceholderText("Message Ada…") };
+  }
+
+  function pointer(fine: boolean) {
+    return vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: fine && query === FINE,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          addListener: () => {},
+          removeListener: () => {},
+          onchange: null,
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  it("with a real keyboard, moves the focus on to the composer instead of losing it with the spent card", async () => {
+    const media = pointer(true);
+    try {
+      const { composer } = await sendFromField();
+      await waitFor(() => expect(document.activeElement).toBe(composer));
+    } finally {
+      media.mockRestore();
+    }
+  });
+
+  it("on a touch screen, lets the field go so the keyboard closes and the next card can be seen, and leaves the composer alone", async () => {
+    const media = pointer(false);
+    try {
+      const { field, composer } = await sendFromField();
+      expect(document.activeElement).not.toBe(field);
+      expect(document.activeElement).not.toBe(composer);
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      media.mockRestore();
+    }
   });
 });

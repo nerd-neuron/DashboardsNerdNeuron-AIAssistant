@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FocusSwitchCard } from "../src/components/blocks/focus-switch-card";
 import { answerText, QuestionCard } from "../src/components/blocks/question-card";
+import { typedReady, typedValue, westernDigits } from "../src/components/blocks/typed-answer";
 import type { FocusSwitchBlock, QuestionsBlock } from "../src/types";
 
 const one: QuestionsBlock = {
@@ -118,6 +119,33 @@ describe("QuestionCard", () => {
     expect(send).toHaveProperty("disabled", false);
     fireEvent.click(send);
     expect(onAnswer).toHaveBeenCalledWith({ phone: { selected: [], other: "+1 408 555 0100" } }, "+1 408 555 0100");
+  });
+
+  it("a number typed in Persian or Arabic-Indic digits counts, and is sent in 0–9 while the field keeps what was typed", () => {
+    const onAnswer = vi.fn();
+    const phone: QuestionsBlock = {
+      type: "questions",
+      request_id: "r14",
+      questions: [{ id: "phone", header: "Your mobile", question: "Your mobile number", input: "tel", options: [] }],
+    };
+    render(<QuestionCard block={phone} onAnswer={onAnswer} />);
+    const field = screen.getByLabelText("Your mobile number") as HTMLInputElement;
+    const send = screen.getByRole("button", { name: "Send" });
+    fireEvent.change(field, { target: { value: "۰۹۱۲ ۳۴" } });
+    expect(send).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: "۰۹۱۲ ۳۴۵ ۶۷۸۹" } });
+    expect(send).toHaveProperty("disabled", false);
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    expect(onAnswer).toHaveBeenCalledWith({ phone: { selected: [], other: "0912 345 6789" } }, "0912 345 6789");
+    expect(field.value).toBe("۰۹۱۲ ۳۴۵ ۶۷۸۹");
+
+    expect(westernDigits("+٩٧١ ٥٠ ١٢٣ ٤٥٦٧")).toBe("+971 50 123 4567");
+    expect(typedReady("tel", "٠٥٠١٢٣٤")).toBe(true);
+    expect(typedReady("code", "۱۲۳۴")).toBe(true);
+    expect(typedReady("code", "۱۲۳")).toBe(false);
+    // A name keeps its own digits; only a number is converted.
+    expect(typedValue("text", " Table ۱۲ ")).toBe("Table ۱۲");
+    expect(typedValue("code", " ۴۵۶۷ ")).toBe("4567");
   });
 
   it("a typed answer's way out is a small link that answers at once, without what was half-typed", () => {

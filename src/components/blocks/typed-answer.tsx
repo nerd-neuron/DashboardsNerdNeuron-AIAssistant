@@ -19,9 +19,30 @@ const FIELDS: Record<
   url: { type: "url", inputMode: "url", autoComplete: "url", placeholder: "linkedin.com/in/you" },
 };
 
+/**
+ * Persian (۰–۹) and Arabic-Indic (٠–٩) digits as 0–9. A phone whose keyboard is Persian or Arabic types a number in
+ * them, and `\D` took every one for a letter: the number never enabled Send (production, 2026-10-18). Both runs start
+ * on a code point ending in 0, so a digit's last hex digit is its value.
+ */
+export function westernDigits(value: string): string {
+  return value.replace(/[\u06F0-\u06F9\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) & 0xf));
+}
+
+/** The kinds whose answer is a number: sent in 0–9 whichever keyboard typed it. A name or an address goes as typed. */
+const NUMBERS: ReadonlySet<QuestionInput> = new Set(["tel", "code", "zip", "number"]);
+
+/**
+ * What a typed answer sends. The field keeps what the person typed — rewriting digits under their cursor would move
+ * it — and only what leaves is converted, so their bubble reads as the record will. The backend converts as well.
+ */
+export function typedValue(input: QuestionInput, value: string): string {
+  const text = value.trim();
+  return NUMBERS.has(input) ? westernDigits(text) : text;
+}
+
 /** Enough to send: a phone has seven digits, a code four; anything else, a word. The backend checks the rest. */
 export function typedReady(input: QuestionInput, value: string): boolean {
-  const text = value.trim();
+  const text = westernDigits(value).trim();
   const digits = text.replace(/\D/g, "").length;
   if (input === "tel") return digits >= 7;
   if (input === "code") return digits >= 4;
