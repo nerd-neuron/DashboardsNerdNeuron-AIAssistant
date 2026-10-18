@@ -3,6 +3,7 @@
 import { ChatReplies, ChatRepliesRow, ChatReply } from "@momentumworld/ui-react";
 import { useState } from "react";
 
+import { useAppNavigate } from "../../hooks/use-app-navigate";
 import type { CardReplies as CardRepliesShape, CardReply } from "../../types";
 import { safeUrl } from "./card-shell";
 
@@ -19,10 +20,11 @@ export interface CardRepliesProps {
  * The replies under a card — the demo's primary button ("Yes, that's me", "Continue") with
  * the secondary chips beside it ("That's not quite me", "Add a note"). Where the person's own
  * message would appear, because tapping one is them speaking. A reply that composes rather
- * than sends ("Add a note") spends nothing: the card stays answerable.
+ * than sends ("Add a note"), or only goes to a page, spends nothing: the card stays answerable.
  */
 export function CardReplies({ replies, onReply, settled, disabled }: CardRepliesProps) {
   const [picked, setPicked] = useState<string | null>(null);
+  const navigate = useAppNavigate();
   if (!replies?.primary?.label) return null;
   if (settled || picked) {
     return picked ? (
@@ -36,6 +38,11 @@ export function CardReplies({ replies, onReply, settled, disabled }: CardReplies
       // A page in a new tab; the card stays answerable for when they come back ("Done").
       const href = safeUrl(reply.url);
       if (href) window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (reply.action === "navigate") {
+      // A page of this app, beside the conversation; nothing is said, so the card stays answerable too.
+      navigate(reply.href);
       return;
     }
     if (reply.action === "compose") {

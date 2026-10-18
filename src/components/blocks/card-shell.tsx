@@ -19,6 +19,22 @@ export function safeUrl(url: string | undefined | null): string | null {
   }
 }
 
+const APP_ORIGIN = "https://app.invalid";
+
+/**
+ * A page of this app — a path from its root ("/club?tab=members") — or null for anything that would leave it:
+ * "//elsewhere.example" and "/\elsewhere.example" start with a slash, yet a browser reads both as another site.
+ */
+export function appPath(href: string | undefined | null): string | null {
+  if (!href?.startsWith("/")) return null;
+  try {
+    const parsed = new URL(href, APP_ORIGIN);
+    return parsed.origin === APP_ORIGIN ? `${parsed.pathname}${parsed.search}${parsed.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A button that opens a page in a new tab — "Add to Chrome", "Connect your bank". A link written as text was
  *  neither clickable nor kept inside the card (2026-10-15). */
 export function CardLinkButton({ link }: { link: CardLinkShape }) {
@@ -136,6 +152,15 @@ export function Chips({ chips }: { chips?: string[] }) {
   );
 }
 
+/** The check before a line; its colour is the caller's, since a dark band needs another than a card. */
+export function CheckMark({ className }: { className: string }) {
+  return (
+    <svg aria-hidden className={className} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
+      <path d="m5 12 4 4L19 6" />
+    </svg>
+  );
+}
+
 /** A list with a check before each line, the demo's `.secure-list` and `.checks`. */
 export function CheckList({ items }: { items?: { title: string; text?: string }[] }) {
   if (!items?.length) return null;
@@ -143,9 +168,7 @@ export function CheckList({ items }: { items?: { title: string; text?: string }[
     <ul className="flex flex-col gap-1.5" data-slot="assistant-card-checks">
       {items.map((item) => (
         <li className="flex items-start gap-2 text-sm" key={item.title}>
-          <svg aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-            <path d="m5 12 4 4L19 6" />
-          </svg>
+          <CheckMark className="mt-0.5 size-4 shrink-0 text-primary" />
           <span className="min-w-0">
             <span className="font-medium text-foreground">{item.title}</span>
             {item.text ? <span className="text-muted-foreground"> — {item.text}</span> : null}

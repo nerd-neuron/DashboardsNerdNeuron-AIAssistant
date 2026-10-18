@@ -391,7 +391,10 @@ export interface AssistantConfig {
   opening?: AssistantOpening | (() => AssistantOpening | null | undefined);
   /** The event whose tasks the Tasks pill counts (the one on screen), read when tasks load. */
   getFocusEventId?: () => string | null | undefined;
-  /** Open a route of the host app (a tab link in chat). */
+  /**
+   * Open a route of the host app: a `link` card or a `navigate` reply, always a path from the app's root. Without it
+   * the browser goes there, which reloads the page.
+   */
   onNavigate?: (href: string) => void;
   /**
    * Move to another event after the person accepted a switch card. Resolve once the page is

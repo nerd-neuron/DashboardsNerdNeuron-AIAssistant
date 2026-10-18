@@ -18,12 +18,15 @@ import type {
   EarningsBlock,
   FactsBlock,
   FocusSwitchBlock,
+  HeroBlock,
+  LinkBlock,
   OfferBlock,
   PeopleBlock,
   ProfileBlock,
   RepliesBlock,
   ResultNoticeBlock,
   QuestionsBlock,
+  SmsBlock,
   TableBlock,
   UploadBlock,
 } from "../types";
@@ -31,9 +34,12 @@ import { CardReplies } from "./blocks/card-replies";
 import { EarningsCard } from "./blocks/earnings-card";
 import { FactsCard } from "./blocks/facts-card";
 import { FocusSwitchCard } from "./blocks/focus-switch-card";
+import { HeroCard } from "./blocks/hero-card";
+import { LinkCard } from "./blocks/link-card";
 import { OfferCard } from "./blocks/offer-card";
 import { PeopleCard } from "./blocks/people-card";
 import { ProfileCard } from "./blocks/profile-card";
+import { SmsCard } from "./blocks/sms-card";
 import { UploadCard } from "./blocks/upload-card";
 import { ResultNoticeCard } from "./blocks/result-notice-card";
 import { QuestionCard } from "./blocks/question-card";
@@ -132,6 +138,13 @@ export function MessageView({
         return <EarningsCard block={block as EarningsBlock} key={key} {...cardProps} />;
       case "people":
         return <PeopleCard block={block as PeopleBlock} key={key} {...cardProps} />;
+      case "hero":
+        return <HeroCard block={block as HeroBlock} key={key} {...cardProps} />;
+      case "sms":
+        return <SmsCard block={block as SmsBlock} key={key} {...cardProps} />;
+      case "link":
+        // Only a way to a page: it takes no replies, so it can never speak for the person.
+        return <LinkCard block={block as LinkBlock} key={key} />;
       case "upload":
         return (
           <UploadCard

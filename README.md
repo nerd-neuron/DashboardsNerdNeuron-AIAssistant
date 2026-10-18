@@ -58,6 +58,7 @@ const config = {
   persona: { name: "Ada", tagline: "Your event assistant", videoUrl: "/ada.mp4", posterUrl: "/ada.jpg" },
   opening: () => ({ message: "Hi, I'm Ada…", replies: [{ label: "Yes, that's me", message: "Yes, that's me." }] }),
   onFocusSwitch: async ({ id }) => router.push(`/events/${id}`), // resolve once the page is there
+  onNavigate: (href) => router.push(href), // a link card or a navigate reply opening a page of this app
   onDataChanged: () => refetch(), // a write ran, or the plan or tasks changed
   describeTool: (name) => labels[name],
 };
@@ -100,10 +101,13 @@ scroll through it.
 | `profile` (`show_profile`) | "What we know": the person, their organization, where they were before |
 | `facts` (`show_facts`) | labelled rows — a prediction, a brief, criteria — with chips and logos, the last row set apart |
 | `offer` (`show_offer`) | an invitation: who hosts, the dinner on a band, what it includes, what it costs |
-| `earnings` (`show_earnings`) | an amount, the same across choices (the chosen one marked), how it adds up |
+| `earnings` (`show_earnings`) | an amount, the same across choices (the chosen one marked), how it adds up; a plan has no amount, so its label heads the comparison, and `points` say what it rests on |
 | `people` (`show_people`) | a few people as name, title and company, with counts |
+| `hero` | the opening of a flow: the person's portrait beside a kicker, a headline and what it promises; the portrait above the words when the card is narrow |
+| `sms` | a text message as their phone shows it: who it is from, the number, when, the thread |
+| `link` | a tap through to a page: an icon, a title, one line, "Open →"; an app path through `onNavigate`, another site in a new tab; never a message |
 | `upload` (`request_upload`) | a drop zone: what is enough, what is better, the assurances; the file goes as the person's message |
-| `replies` on any card, or `offer_replies` | one primary reply and a few secondary ones where the person's message would appear; a tap sends it, `compose` opens the composer with it |
+| `replies` on any card, or `offer_replies` | one primary reply and a few secondary ones where the person's message would appear; a tap sends it, `compose` opens the composer with it, `open` and `navigate` go to a page and spend nothing |
 | pending approvals (write tools) | an approval card above the composer: Approve / Not now |
 | `focus_switch` (`propose_event_switch`, `open_thread`) | "You're on A — this is about B." Open B / Stay on A |
 | `result_notice` (a background task finished) | "Ready: … · <thread>" Look now / Later — never changes the subject |
