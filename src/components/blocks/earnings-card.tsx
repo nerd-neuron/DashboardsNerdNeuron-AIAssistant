@@ -30,7 +30,8 @@ export function EarningsCard({ block, onReply, settled, disabled }: EarningsCard
         </div>
       ) : null}
       {block.compare?.length ? (
-        <div className="grid gap-2 sm:grid-cols-3" data-slot="assistant-earnings-compare">
+        // A plan's cases are its figure: side by side even on a phone, where three stacked cards ran a screen tall.
+        <div className={`grid gap-2 ${block.amount ? "sm:grid-cols-3" : "grid-cols-3"}`} data-slot="assistant-earnings-compare">
           {block.compare.map((column) => (
             <div
               className={`rounded-xl border px-3 py-2.5 ${column.picked ? "border-primary bg-primary/6 ring-1 ring-primary" : "border-border"}`}
