@@ -1,6 +1,6 @@
 {
   "name": "@momentumworld/assistant-react",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard — plans, tasks, questions as options, approvals and event focus. Built on @momentumworld/ui-react.",
   "type": "module",
   "sideEffects": false,

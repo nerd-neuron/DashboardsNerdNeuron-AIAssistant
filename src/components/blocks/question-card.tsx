@@ -2,7 +2,7 @@
 
 import { ChatChoice, ChatChoices, ChatReply, Input } from "@momentumworld/ui-react";
 import { CheckIcon, PlusIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useOptionalAssistant } from "../../context";
 import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
@@ -252,7 +252,14 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   );
 }
 
-/** One described option: a radio or check mark, the label, and one line on what picking it means. */
+/**
+ * One described option: a radio or check mark, the label, and one line on what picking it means.
+ *
+ * Its accessible name is the label alone, and "Recommended" and the line are its description: with
+ * all three in the button's text its name was "Once a month RECOMMENDED A fixed Thursday, …", and a
+ * person finding it by name — a screen reader's list, a test driving the setup by role (production,
+ * 2026-10-18) — could not find "Once a month".
+ */
 function OptionRow({
   option,
   selected,
@@ -266,8 +273,12 @@ function OptionRow({
   onClick: () => void;
   disabled?: boolean;
 }) {
+  const id = useId();
+  const describedBy = [option.recommended ? `${id}-recommended` : null, option.description ? `${id}-description` : null].filter(Boolean).join(" ");
   return (
     <button
+      aria-describedby={describedBy || undefined}
+      aria-labelledby={`${id}-label`}
       aria-pressed={selected}
       className={`grid w-full cursor-pointer grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-3 rounded-xl border px-3.5 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-150 disabled:pointer-events-none disabled:opacity-60 ${
         selected ? "border-primary bg-primary/6 ring-1 ring-primary" : "border-border bg-background hover:border-primary/32 hover:bg-accent/40"
@@ -289,12 +300,18 @@ function OptionRow({
       </span>
       <span className="min-w-0">
         <span className="flex items-center gap-2 text-balance font-semibold text-foreground text-sm leading-snug">
-          {option.label}
+          <span id={`${id}-label`}>{option.label}</span>
           {option.recommended ? (
-            <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider">Recommended</span>
+            <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider" id={`${id}-recommended`}>
+              Recommended
+            </span>
           ) : null}
         </span>
-        {option.description ? <span className="mt-0.5 block text-pretty text-muted-foreground text-xs leading-relaxed">{option.description}</span> : null}
+        {option.description ? (
+          <span className="mt-0.5 block text-pretty text-muted-foreground text-xs leading-relaxed" id={`${id}-description`}>
+            {option.description}
+          </span>
+        ) : null}
       </span>
     </button>
   );

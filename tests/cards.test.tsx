@@ -426,6 +426,38 @@ describe("described options", () => {
       "How often: Once a month\nWhere: San Jose, Palo Alto",
     );
   });
+
+  it("are named by their label alone, with Recommended and their line as the description (production, 2026-10-18)", () => {
+    const block: QuestionsBlock = {
+      type: "questions",
+      request_id: "r3",
+      questions: [
+        {
+          id: "freq",
+          header: "How often",
+          question: "How often?",
+          multi_select: true,
+          options: [
+            { label: "Once a month", description: "A fixed Thursday, one room, the same people come back", recommended: true },
+            { label: "Every week", description: "48 a year" },
+            { label: "Whenever", recommended: true },
+          ],
+        },
+      ],
+    };
+    render(<QuestionCard block={block} onAnswer={vi.fn()} />);
+    // Exact names: the badge and the line are not part of them.
+    const monthly = screen.getByRole("button", { name: "Once a month", description: "Recommended A fixed Thursday, one room, the same people come back" });
+    const weekly = screen.getByRole("button", { name: "Every week", description: "48 a year" });
+    expect(screen.getByRole("button", { name: "Whenever", description: "Recommended" })).toBeTruthy();
+    // The pressed state is still there.
+    expect(monthly.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(monthly);
+    expect(screen.getByRole("button", { name: "Once a month", pressed: true })).toBe(monthly);
+    expect(screen.getByRole("button", { name: "Every week", pressed: false })).toBe(weekly);
+    // Two rows never share an id.
+    expect(monthly.getAttribute("aria-labelledby")).not.toBe(weekly.getAttribute("aria-labelledby"));
+  });
 });
 
 describe("initials", () => {
