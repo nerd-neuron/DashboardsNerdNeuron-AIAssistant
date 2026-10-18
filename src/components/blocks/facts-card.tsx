@@ -23,7 +23,7 @@ export function FactsCard({ block, onReply, settled, disabled }: FactsCardProps)
   const rows = (block.rows ?? []).filter((row) => row?.title);
   return (
     <CardShell label={block.label} note={block.note} slot="assistant-facts">
-      {block.title ? <h3 className="font-serif text-foreground text-lg leading-snug">{block.title}</h3> : null}
+      {block.title ? <h3 className="text-balance font-serif text-foreground text-lg leading-snug">{block.title}</h3> : null}
       <dl className="flex flex-col divide-y divide-border">
         {rows.map((row) => (
           <div
@@ -35,7 +35,7 @@ export function FactsCard({ block, onReply, settled, disabled }: FactsCardProps)
             <dt className="text-[11px] text-muted-foreground uppercase tracking-wider">{row.title}</dt>
             <dd className="flex min-w-0 flex-col gap-1.5">
               {row.text ? (
-                <p className={`min-w-0 break-words text-sm ${row.highlight ? "font-semibold text-foreground" : "text-foreground"}`}>
+                <p className={`min-w-0 text-pretty break-words text-sm ${row.highlight ? "font-semibold text-foreground" : "text-foreground"}`}>
                   <Linkified text={row.text} />
                 </p>
               ) : null}

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useStickToBottom } from "../src/motion";
 
@@ -45,5 +45,78 @@ describe("sticking to the newest message", () => {
       element.dispatchEvent(new Event("scroll"));
     });
     expect(result.current.pinned.current).toBe(true);
+  });
+});
+
+/** A scroller whose own height can change, and a ResizeObserver the test drives by hand (jsdom has none). */
+function resizable() {
+  const element = document.createElement("div");
+  let top = 0;
+  let view = 400;
+  const height = 1000;
+  Object.defineProperty(element, "clientHeight", { get: () => view });
+  Object.defineProperty(element, "scrollHeight", { get: () => height });
+  Object.defineProperty(element, "scrollTop", {
+    get: () => top,
+    set: (value: number) => (top = Math.max(0, Math.min(value, height - view))),
+  });
+  element.scrollTo = ((options: ScrollToOptions) => {
+    top = Math.max(0, Math.min(Number(options.top ?? 0), height - view));
+  }) as typeof element.scrollTo;
+  const callbacks: (() => void)[] = [];
+  const watched: Element[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe(target: Element) {
+        watched.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  return {
+    element,
+    watched,
+    distance: () => height - top - view,
+    // The browser keeps scrollTop when a box gets shorter: the end slides out of view, and no scroll event fires.
+    shrinkTo: (next: number) => {
+      view = next;
+      for (const callback of callbacks) callback();
+    },
+    scroll: (to: number) => (top = to),
+  };
+}
+
+describe("when the list itself gets shorter", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps its end in view while it was there — a bar arriving above the pane must not hide the last replies", () => {
+    const view = resizable();
+    const content = document.createElement("div");
+    const { result } = renderHook(() => useStickToBottom({ current: view.element }, { current: content }));
+    expect(view.watched).toContain(view.element);
+    act(() => result.current.toBottom());
+    expect(view.distance()).toBe(0);
+    act(() => view.shrinkTo(360));
+    expect(view.distance()).toBe(0);
+    expect(result.current.behind).toBe(false);
+  });
+
+  it("leaves a person who scrolled up where they are, with nothing new to point at", () => {
+    const view = resizable();
+    const content = document.createElement("div");
+    const { result } = renderHook(() => useStickToBottom({ current: view.element }, { current: content }));
+    act(() => result.current.toBottom());
+    view.scroll(200);
+    act(() => {
+      view.element.dispatchEvent(new Event("scroll"));
+    });
+    act(() => view.shrinkTo(360));
+    expect(view.element.scrollTop).toBe(200);
+    expect(result.current.behind).toBe(false);
   });
 });

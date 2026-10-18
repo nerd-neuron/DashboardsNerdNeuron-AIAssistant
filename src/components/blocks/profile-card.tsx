@@ -34,7 +34,7 @@ export function ProfileCard({ block, onReply, settled, disabled }: ProfileCardPr
           />
           <div className="min-w-0">
             <p className="truncate font-medium text-foreground text-sm">{block.organization.name}</p>
-            {block.organization.about ? <p className="text-foreground/80 text-xs">{block.organization.about}</p> : null}
+            {block.organization.about ? <p className="text-pretty text-foreground/80 text-xs">{block.organization.about}</p> : null}
             {block.organization.detail ? <p className="text-muted-foreground text-xs">{block.organization.detail}</p> : null}
           </div>
         </div>

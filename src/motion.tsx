@@ -110,7 +110,7 @@ export function useSmoothText(target: string): string {
  *
  * `scroller` is the scrolling element, `content` what grows inside it. While the view is at
  * (or near) the bottom, every growth — a new message, the next streamed words, an image that
- * loaded — keeps it there, instantly: the content's own entrance is the motion, and a smooth
+ * loaded — and the scroller itself getting shorter keep it there, instantly: the content's own entrance is the motion, and a smooth
  * scroll restarted on every word is what made the old view chase the text. Scrolled up, the
  * view stays where the person put it and `behind` says there is something newer.
  */
@@ -159,17 +159,24 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
     const inner = content.current;
     if (!element || !inner || typeof ResizeObserver === "undefined") return;
     let last = inner.offsetHeight;
+    let view = element.clientHeight;
     const observer = new ResizeObserver(() => {
       const height = inner.offsetHeight;
       const grew = height > last;
+      // The list itself got shorter — a host's top bar arriving above the pane, a phone's keyboard opening — and
+      // its end slid under the Tasks pill and the composer with nothing scrolled: the last replies sat washed out
+      // under the bottom fade (production, 2026-10-18, on a phone).
+      const shrank = element.clientHeight < view;
       last = height;
-      if (!grew) return;
+      view = element.clientHeight;
+      if (!grew && !shrank) return;
       if (pinned.current) {
         element.scrollTop = element.scrollHeight;
         lastTop.current = element.scrollTop;
-      } else setBehind(true);
+      } else if (grew) setBehind(true);
     });
     observer.observe(inner);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [scroller, content]);
 

@@ -25,12 +25,12 @@ export function OfferCard({ block, onReply, settled, disabled }: OfferCardProps)
         </div>
       ) : null}
       <div className="rounded-xl bg-primary px-4 py-3 text-primary-foreground" data-slot="assistant-offer-band">
-        <p className="font-serif text-lg leading-snug">{block.headline}</p>
-        {block.detail ? <p className="mt-0.5 text-primary-foreground/80 text-xs">{block.detail}</p> : null}
+        <p className="text-balance font-serif text-lg leading-snug">{block.headline}</p>
+        {block.detail ? <p className="mt-0.5 text-pretty text-primary-foreground/80 text-xs">{block.detail}</p> : null}
       </div>
       <CheckList items={block.includes} />
       {block.costs?.length ? <AmountStrip items={block.costs} /> : null}
-      {block.fine_print ? <p className="text-muted-foreground text-xs leading-relaxed">{block.fine_print}</p> : null}
+      {block.fine_print ? <p className="text-pretty text-muted-foreground text-xs leading-relaxed">{block.fine_print}</p> : null}
       <CardReplies disabled={disabled} onReply={onReply} replies={block.replies} settled={settled} />
     </CardShell>
   );

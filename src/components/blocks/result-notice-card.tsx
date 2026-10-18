@@ -35,7 +35,7 @@ export function ResultNoticeCard({ block, onLook, onLater, settled, disabled }: 
             Ready: <span className="font-medium">{block.title}</span>
           </p>
           {block.thread ? <p className="mt-0.5 text-muted-foreground text-xs">{block.thread.title}</p> : null}
-          {block.result ? <p className="mt-1 text-muted-foreground">{block.result}</p> : null}
+          {block.result ? <p className="mt-1 text-pretty text-muted-foreground">{block.result}</p> : null}
         </div>
       </div>
       {done ? (

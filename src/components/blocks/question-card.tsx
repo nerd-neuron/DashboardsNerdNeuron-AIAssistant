@@ -98,7 +98,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
           if (input) {
             return (
               <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
-                <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
+                <legend className="mb-1 text-balance font-medium text-foreground text-sm leading-snug">{question.question}</legend>
                 <TypedAnswer
                   alone={block.questions.length === 1}
                   answer={chosen ? (chosen.other ?? null) : null}
@@ -175,7 +175,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
             ) : null;
           return (
             <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
-              <legend className="mb-1 font-medium text-foreground text-sm leading-snug">{question.question}</legend>
+              <legend className="mb-1 text-balance font-medium text-foreground text-sm leading-snug">{question.question}</legend>
               {rows ? (
                 <div className="flex flex-col gap-1.5" data-multiple={question.multi_select ? "" : undefined} data-slot="assistant-question-rows" role="group">
                   {question.options.map((option) => (
@@ -271,13 +271,13 @@ function OptionRow({
         {selected ? multiple ? <CheckIcon className="size-3" strokeWidth={3} /> : <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-2 font-semibold text-foreground text-sm leading-snug">
+        <span className="flex items-center gap-2 text-balance font-semibold text-foreground text-sm leading-snug">
           {option.label}
           {option.recommended ? (
             <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider">Recommended</span>
           ) : null}
         </span>
-        {option.description ? <span className="mt-0.5 block text-muted-foreground text-xs leading-relaxed">{option.description}</span> : null}
+        {option.description ? <span className="mt-0.5 block text-pretty text-muted-foreground text-xs leading-relaxed">{option.description}</span> : null}
       </span>
     </button>
   );

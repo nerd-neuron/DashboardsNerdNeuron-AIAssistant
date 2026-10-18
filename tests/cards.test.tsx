@@ -412,6 +412,9 @@ describe("described options", () => {
     expect(document.querySelector("[data-slot='assistant-questions-grid']")?.className).toContain("sm:grid-cols-2");
     expect(document.querySelectorAll("[data-slot='assistant-question-option']").length).toBe(4);
     expect(screen.getByText("12 dinners a year")).toBeTruthy();
+    // On a phone no word is left alone on a line: the question balanced, what an option means wrapped pretty.
+    expect(screen.getByText("Where? Pick any.").className).toContain("text-balance");
+    expect(screen.getByText("12 dinners a year").className).toContain("text-pretty");
     expect(screen.getByText("Recommended")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Once a month/ }));
     fireEvent.click(screen.getByRole("button", { name: /San Jose/ }));

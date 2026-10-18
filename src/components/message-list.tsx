@@ -25,6 +25,21 @@ function dayOf(iso: string): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "long" });
 }
 
+/**
+ * The conversation fades out where it passes under the floating chrome, to nothing: wholly gone behind Ada's portrait
+ * and the composer (`--ada-head`, `--ada-foot`), whole again `CHROME_REACH` past them — exactly where its first and
+ * newest lines rest. A fade of the content itself, not a blur over it: a dark bubble, a black button or the hero's
+ * dark band blurred under the header into a grey smear (production, 2026-10-18), where a fade only grows lighter.
+ * The mask belongs to the scroller's box, so it stays put while the conversation scrolls through it.
+ */
+const EDGE_FADE = [
+  "linear-gradient(to bottom",
+  "transparent var(--ada-head, 8rem)",
+  `black calc(var(--ada-head, 8rem) + ${CHROME_REACH})`,
+  `black calc(100% - var(--ada-foot, 7rem) - ${CHROME_REACH})`,
+  "transparent calc(100% - var(--ada-foot, 7rem)))",
+].join(", ");
+
 /** A row that would draw nothing at all: a tool's result with no card, a turn's step with no words. */
 function drawsNothing(message: AssistantMessage): boolean {
   if (message.blocks?.length) return false;
@@ -275,7 +290,14 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   let lastDay = "";
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <ChatMessages aria-busy={busy} aria-live="polite" autoScroll={false} className="scroll-auto gap-0 p-0" role="log">
+      <ChatMessages
+        aria-busy={busy}
+        aria-live="polite"
+        autoScroll={false}
+        className="scroll-auto gap-0 p-0"
+        role="log"
+        style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
+      >
         <div
           className={cn("flex flex-col", centered ? "mx-auto w-full max-w-[42rem] gap-4 px-4 sm:px-6" : "gap-3.5 px-4")}
           ref={setContent}

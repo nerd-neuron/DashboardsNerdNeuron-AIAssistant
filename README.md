@@ -136,10 +136,12 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
   as one row ("×3"). The question card and the switch card are not counted: the card is the act.
   A tool's result with nothing to draw takes no room in the list.
 - **The portrait and the composer float over the conversation.** The thread fills the whole pane
-  and scrolls under both; behind each is a gradual blur, deepest at the pane's edge and thinning
-  out a little past the chrome, with a wash of the page colour along the same gradient — no flat
-  frosted panel — so a line softens away instead of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
-  conversation pads itself by, so its first and newest lines always rest clear. Needs
+  and scrolls under both, fading out to nothing as it passes under them (a mask on the scroller,
+  whole again a little past the chrome) over a wash of the page colour — never a blur, which turned
+  a dark bubble or the hero's dark band into a grey smear under the header — so a line fades away
+  instead of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
+  conversation pads itself by, so its first and newest lines always rest clear — and stays at its
+  end when the pane itself gets shorter (a host's top bar arriving, a phone's keyboard opening). Needs
   `@momentumworld/ui-react` 0.19.1+, whose composer starts at one line even when it mounts in a
   pane that is still opening.
 - **The view stays glued to the bottom** while the person is there (opening there instantly, no

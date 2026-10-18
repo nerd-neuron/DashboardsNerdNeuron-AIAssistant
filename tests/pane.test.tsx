@@ -117,7 +117,7 @@ describe("a chat with no tasks of its own", () => {
 });
 
 describe("the pane's chrome floats over the conversation", () => {
-  it("puts Ada's header and the composer in floating chrome, each over a gradual blur", async () => {
+  it("puts Ada's header and the composer in floating chrome, the conversation fading out under each — never blurred", async () => {
     const root = pane();
     const head = root.querySelector("[data-slot='assistant-head']") as HTMLElement;
     const foot = root.querySelector("[data-slot='assistant-foot']") as HTMLElement;
@@ -127,16 +127,22 @@ describe("the pane's chrome floats over the conversation", () => {
       [head, "top"],
       [foot, "bottom"],
     ] as const) {
-      const blur = chrome.querySelector<HTMLElement>("[data-slot='assistant-chrome-blur']");
-      expect(blur?.dataset.side).toBe(side);
-      // A gradual blur, not a flat frosted panel — and it starts beyond the pane's edge, where
-      // Chrome's thinning edge of a backdrop blur is clipped out of sight.
-      expect(blur?.querySelector("[data-slot='assistant-edge-blur']")).not.toBeNull();
-      expect(blur?.style.getPropertyValue(side)).toMatch(/^calc\(-/);
+      const wash = chrome.querySelector<HTMLElement>("[data-slot='assistant-chrome-wash']");
+      expect(wash?.dataset.side).toBe(side);
+      // A wash of the page colour, starting beyond the pane's edge so no seam shows there.
+      expect(wash?.style.getPropertyValue(side)).toMatch(/^calc\(-/);
+      // No blur at all: a dark bubble blurred under the header into a grey smear (2026-10-18).
       expect(chrome.querySelector(".backdrop-blur-md")).toBeNull();
+      for (const element of chrome.querySelectorAll<HTMLElement>("*")) {
+        expect(element.style.backdropFilter ?? "").toBe("");
+      }
     }
-    // The conversation fills the pane, under both.
-    expect(head.contains(root.querySelector("[data-slot='chat-messages']"))).toBe(false);
+    // The conversation fills the pane, under both, and fades itself out where it passes under them.
+    const scroller = root.querySelector<HTMLElement>("[data-slot='chat-messages']") as HTMLElement;
+    expect(head.contains(scroller)).toBe(false);
+    const mask = scroller.style.maskImage || scroller.style.getPropertyValue("mask-image");
+    expect(mask).toContain("transparent var(--ada-head");
+    expect(mask).toContain("transparent calc(100% - var(--ada-foot");
     await waitFor(() => expect(root.style.getPropertyValue("--ada-head")).not.toBe(""));
     expect(root.style.getPropertyValue("--ada-foot")).not.toBe("");
   });
@@ -148,7 +154,7 @@ describe("the pane's chrome floats over the conversation", () => {
     expect(content.style.paddingBottom).toContain("var(--ada-foot");
   });
 
-  it("starts a host's scripted opening below the header and its blur, and draws no composer under it", () => {
+  it("starts a host's scripted opening below the header and its fade, and draws no composer under it", () => {
     const root = pane(<p>Are you Nina?</p>);
     const replaced = root.querySelector("[data-slot='assistant-replaced']") as HTMLElement;
     expect(replaced.textContent).toBe("Are you Nina?");

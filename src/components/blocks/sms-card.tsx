@@ -49,7 +49,7 @@ export function SmsCard({ block, onReply, settled, disabled }: SmsCardProps) {
           ))}
         </div>
       </div>
-      {block.note ? <p className="text-center text-muted-foreground text-xs leading-relaxed">{block.note}</p> : null}
+      {block.note ? <p className="text-pretty text-center text-muted-foreground text-xs leading-relaxed">{block.note}</p> : null}
       <CardReplies disabled={disabled} onReply={onReply} replies={block.replies} settled={settled} />
     </CardShell>
   );

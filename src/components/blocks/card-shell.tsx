@@ -100,11 +100,11 @@ export function CardShell({
       {label || note ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           {label ? (
-            <span className="font-medium text-[11px] text-primary uppercase tracking-wider" data-slot="assistant-card-label">
+            <span className="text-balance font-medium text-[11px] text-primary uppercase tracking-wider" data-slot="assistant-card-label">
               {label}
             </span>
           ) : null}
-          {note ? <span className="text-muted-foreground text-xs">{note}</span> : null}
+          {note ? <span className="text-pretty text-muted-foreground text-xs">{note}</span> : null}
         </div>
       ) : null}
       {children}
@@ -169,7 +169,7 @@ export function CheckList({ items }: { items?: { title: string; text?: string }[
       {items.map((item) => (
         <li className="flex items-start gap-2 text-sm" key={item.title}>
           <CheckMark className="mt-0.5 size-4 shrink-0 text-primary" />
-          <span className="min-w-0">
+          <span className="min-w-0 text-pretty">
             <span className="font-medium text-foreground">{item.title}</span>
             {item.text ? <span className="text-muted-foreground"> — {item.text}</span> : null}
           </span>

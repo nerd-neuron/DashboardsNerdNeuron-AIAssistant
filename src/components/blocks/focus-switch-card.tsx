@@ -57,7 +57,7 @@ export function FocusSwitchCard({ block, onOpen, onStay, settled, disabled }: Fo
               </>
             )}
           </p>
-          {block.reason ? <p className="mt-1 text-muted-foreground">{block.reason}</p> : null}
+          {block.reason ? <p className="mt-1 text-pretty text-muted-foreground">{block.reason}</p> : null}
           {detail ? <p className="mt-1 text-muted-foreground text-xs">{detail}</p> : null}
         </div>
       </div>

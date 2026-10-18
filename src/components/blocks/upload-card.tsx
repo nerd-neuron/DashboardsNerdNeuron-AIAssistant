@@ -53,8 +53,8 @@ export function UploadCard({ block, onFiles, onReply, settled, disabled }: Uploa
           type="button"
         >
           <UploadIcon aria-hidden className="size-6 text-primary" />
-          <span className="font-semibold text-foreground text-sm">{block.title}</span>
-          {block.hint ? <span className="text-muted-foreground text-xs">{block.hint}</span> : null}
+          <span className="text-balance font-semibold text-foreground text-sm">{block.title}</span>
+          {block.hint ? <span className="text-pretty text-muted-foreground text-xs">{block.hint}</span> : null}
           <span className="mt-1 rounded-full border border-border bg-background px-3 py-1 text-foreground text-xs">Choose a file</span>
         </button>
       )}

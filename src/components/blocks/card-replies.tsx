@@ -26,12 +26,15 @@ export function CardReplies({ replies, onReply, settled, disabled }: CardReplies
   const [picked, setPicked] = useState<string | null>(null);
   const navigate = useAppNavigate();
   if (!replies?.primary?.label) return null;
-  if (settled || picked) {
-    return picked ? (
+  // Once their own bubble follows, it is the answer: a caption of the pressed label above it said everything twice
+  // ("Let's start", then "Let's start" — production, 2026-10-18). The caption only bridges the moment before it lands.
+  if (settled) return null;
+  if (picked) {
+    return (
       <p className="text-muted-foreground text-xs" data-slot="assistant-card-replied">
         {picked}
       </p>
-    ) : null;
+    );
   }
   const act = (reply: CardReply) => {
     if (reply.action === "open") {
@@ -55,7 +58,8 @@ export function CardReplies({ replies, onReply, settled, disabled }: CardReplies
   const secondary = (replies.secondary ?? []).filter((reply) => reply?.label);
   return (
     <ChatReplies className="items-stretch sm:items-end" data-slot="assistant-card-replies">
-      <ChatReply disabled={disabled} onClick={() => act(replies.primary)} variant="primary">
+      {/* Full width on a phone: its label sits in the middle, not pushed to the left under right-aligned chips. */}
+      <ChatReply className="justify-center" disabled={disabled} onClick={() => act(replies.primary)} variant="primary">
         {replies.primary.label}
       </ChatReply>
       {secondary.length ? (

@@ -73,6 +73,14 @@ describe("the hero card", () => {
     expect(onReply).toHaveBeenCalledWith(hero.replies?.primary);
   });
 
+  it("lets the host's own name wrap to two lines instead of cutting it, and balances the headline", () => {
+    render(<HeroCard block={{ ...hero, person: { name: "Test Maya Founder", caption: "Your host" } }} onReply={vi.fn()} />);
+    const name = screen.getByText("Test Maya Founder");
+    expect(name.className).not.toContain("truncate");
+    expect(name.className).toContain("line-clamp-2");
+    expect(screen.getByRole("heading").className).toContain("text-balance");
+  });
+
   it("without a photograph, draws the person's initials in its place", () => {
     render(<HeroCard block={{ ...hero, person: { name: "Ana Ruiz", avatar_url: null } }} onReply={vi.fn()} />);
     const portrait = document.querySelector("[data-slot='assistant-hero-portrait']") as HTMLElement;
@@ -188,6 +196,27 @@ describe("a navigate reply", () => {
   });
 });
 
+describe("an answered row of replies", () => {
+  const replies = { primary: { label: "Let’s start" }, secondary: [{ label: "How do sponsors pay?" }] };
+
+  it("says what was pressed only until the person's own bubble follows — never the answer twice", () => {
+    const onReply = vi.fn();
+    const { rerender } = render(<CardReplies onReply={onReply} replies={replies} />);
+    fireEvent.click(screen.getByRole("button", { name: "Let’s start" }));
+    expect(onReply).toHaveBeenCalledWith(replies.primary);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.querySelector("[data-slot='assistant-card-replied']")?.textContent).toBe("Let’s start");
+    rerender(<CardReplies onReply={onReply} replies={replies} settled />);
+    expect(document.querySelector("[data-slot='assistant-card-replied']")).toBeNull();
+    expect(screen.queryByText("Let’s start")).toBeNull();
+  });
+
+  it("centres the primary's label, which is full width on a phone", () => {
+    render(<CardReplies onReply={vi.fn()} replies={replies} />);
+    expect(screen.getByRole("button", { name: "Let’s start" }).className).toContain("justify-center");
+  });
+});
+
 describe("a page of this app", () => {
   it("is a path from the root, and nothing a browser would read as another site", () => {
     expect(appPath("/club?tab=members#top")).toBe("/club?tab=members#top");
@@ -219,7 +248,15 @@ describe("the plan: earnings with no single amount", () => {
     render(<EarningsCard block={block} onReply={vi.fn()} />);
     expect(document.querySelector("[data-slot='assistant-earnings-amount']")).toBeNull();
     expect(document.querySelector("[data-slot='assistant-card-label']")?.textContent).toBe(block.label);
-    expect(document.querySelectorAll("[data-picked]").length).toBe(1);
+    const picked = document.querySelectorAll<HTMLElement>("[data-picked]");
+    expect(picked.length).toBe(1);
+    // Emphasised as the tab draws it — a dark card — never a picker's selected ring: nothing here is tapped.
+    expect(picked[0].className).toContain("bg-primary");
+    expect(picked[0].className).not.toContain("ring-");
+    expect(picked[0].closest("button")).toBeNull();
+    // The eyebrow and each case's caption balance their lines, so no word is left alone on a phone.
+    expect(document.querySelector("[data-slot='assistant-card-label']")?.className).toContain("text-balance");
+    expect(screen.getByText("Two sponsors, a full table").className).toContain("text-balance");
     expect(document.querySelectorAll("[data-slot='assistant-card-checks'] li").length).toBe(2);
     expect(screen.getByText("End to end")).toBeTruthy();
     expect(screen.getByText("About 20 people at your first dinner.")).toBeTruthy();
