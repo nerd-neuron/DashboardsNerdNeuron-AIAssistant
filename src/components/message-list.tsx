@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { useAssistant } from "../context";
 import { useSmoothText, useStickToBottom } from "../motion";
-import { isSystemLine, unansweredIndex } from "../state/messages";
+import { isSystemEvent, isSystemLine, unansweredIndex } from "../state/messages";
 import type { AssistantMessage } from "../types";
 import { AssistantOpeningView } from "./opening";
 import { CHROME_REACH } from "./chrome-backdrop";
@@ -47,7 +47,10 @@ function drawsNothing(message: AssistantMessage): boolean {
   return message.role === "assistant" && !message.content;
 }
 
-/** For each message: is there a later line from the person? (Its cards are answered.) */
+/**
+ * For each message: is there a later line from the person? (Its cards are answered.) A system line is not one — a task
+ * coming due, or "LinkedIn connected" landing under a card, leaves its buttons as they were.
+ */
 function settledFlags(messages: AssistantMessage[]): boolean[] {
   const flags = new Array<boolean>(messages.length).fill(false);
   let later = false;
@@ -253,12 +256,13 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
     () => new Set(messages.filter((m) => m.role === "tool" && m.tool_call_id).map((m) => m.tool_call_id as string)),
     [messages],
   );
-  // For each message, when the person last spoke before it — what an answer's time is counted from.
+  // For each message, when the person last spoke before it — or something last happened on their computer, which is
+  // what her next words answer — what an answer's time is counted from.
   const askedAt = useMemo(() => {
     let last: string | undefined;
     return messages.map((message) => {
       const asked = last;
-      if (message.role === "user" && !isSystemLine(message)) last = message.created_at;
+      if ((message.role === "user" && !isSystemLine(message)) || isSystemEvent(message)) last = message.created_at;
       return asked;
     });
   }, [messages]);

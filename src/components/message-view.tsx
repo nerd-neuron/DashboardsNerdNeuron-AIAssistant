@@ -9,7 +9,7 @@ import { SparklesIcon } from "lucide-react";
 
 import { useAssistant } from "../context";
 import { messageClock, replyDuration } from "../message-time";
-import { isSystemLine } from "../state/messages";
+import { isSystemEvent, isSystemLine } from "../state/messages";
 import type {
   AssistantMessage,
   CardReply,
@@ -44,6 +44,7 @@ import { UploadCard } from "./blocks/upload-card";
 import { ResultNoticeCard } from "./blocks/result-notice-card";
 import { QuestionCard } from "./blocks/question-card";
 import { ChecklistResult, DocumentResult, TableResult } from "./blocks/result-blocks";
+import { SystemEventBadge } from "./system-event";
 import { DRAWN_AS_CARDS, ToolActivityList, ToolActivityPill, type ToolActivityItem } from "./tool-activity";
 
 /** A tool's name as the person would say it, when the host gave no label. */
@@ -96,6 +97,8 @@ export function MessageView({
   if (message.deleted) return null;
 
   if (isSystemLine(message)) {
+    // Something that happened on their computer is a badge in the middle — neither Ada's line nor theirs.
+    if (isSystemEvent(message)) return <SystemEventBadge message={message} />;
     // Coming back, picking up a message that went unanswered, and the entry turn after a link
     // (the person sees the assistant's first words, not why she spoke) say nothing worth reading;
     // a scheduled task coming due does.

@@ -8,14 +8,22 @@ export type * from "./types-cards";
 
 export type AssistantRole = "user" | "assistant" | "tool";
 
-/** Who wrote a user-role line. `source: "system"` is Ada's own schedule (a task that came due). */
+/**
+ * Who wrote a user-role line. `source: "system"` is neither the person nor Ada: her own schedule (a task that came
+ * due), or something that happened on the person's computer (`reason: "event"`).
+ */
 export interface AssistantSender {
   id: string;
   name: string;
   avatar_url?: string | null;
   source?: string;
-  /** On a line from the schedule: why it spoke — `resume`, `unanswered`, `scheduled_task`… */
+  /**
+   * On a system line: why it spoke — `resume`, `unanswered`, `entry`, `scheduled_task`… — or `event`, something that
+   * happened ("Password set", "LinkedIn connected"), its label the line's `content`.
+   */
   reason?: string;
+  /** On an event: `done` — it happened; `attention` — it needs the person ("LinkedIn needs you"). */
+  tone?: "done" | "attention";
 }
 
 export interface AssistantAttachment {

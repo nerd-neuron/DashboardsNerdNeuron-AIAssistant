@@ -116,6 +116,7 @@ scroll through it.
 | `tasks` (`update_tasks`) | the turn's checklist |
 | `tasks_changed`, `plan_changed` | a refresh of the Tasks pill and `onDataChanged` |
 | a line from the schedule | a quiet note: "Ada picked up: …" |
+| an event on the person's computer — `role: "user"`, `sender: { source: "system", reason: "event", tone: "done" \| "attention" }`, the label as `content` | a badge in the middle, neither Ada's side nor theirs: a check in green for `done` ("Password set", "LinkedIn connected"), an alert in amber for `attention` ("LinkedIn needs you"), its time beside it, `role="status"` named by its label. Never the person speaking: it spends no card's replies, answers no question, is never "No answer yet". Her answer after it is an ordinary line, timed from the event |
 
 **How it moves** (`src/motion.tsx`, one stylesheet the pane renders itself — nothing needed from
 the host's CSS, and all of it off under `prefers-reduced-motion`):

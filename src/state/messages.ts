@@ -145,6 +145,15 @@ export function isSystemLine(message: AssistantMessage): boolean {
 }
 
 /**
+ * A system line saying something happened on the person's computer — "Password set", "LinkedIn connected". Drawn as a
+ * badge in the middle; like every system line it is never the person speaking, so it spends no card and answers
+ * nothing.
+ */
+export function isSystemEvent(message: AssistantMessage): boolean {
+  return isSystemLine(message) && message.sender?.reason === "event";
+}
+
+/**
  * The person's own last message, when nothing answered it — a turn that failed, or never ran.
  * Lines from the schedule are skipped; anything the assistant said after it means it was answered.
  * Returns its index, or -1.
