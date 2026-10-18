@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { useOptionalAssistant } from "../../context";
 import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
-import { TypedAnswer, typedReady, typedValue } from "./typed-answer";
+import { TypedAnswer, typedReady } from "./typed-answer";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
@@ -59,7 +59,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
         question.id,
         {
           selected: source[question.id] ?? [],
-          ...(others[question.id] ? { other: question.input ? typedValue(question.input, others[question.id]) : others[question.id] } : {}),
+          ...(others[question.id] ? { other: others[question.id] } : {}),
         },
       ]),
     );
@@ -131,7 +131,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     setOthers({ ...others, [question.id]: "" });
                     toggle(question, label);
                   }}
-                  onSend={() => submit({ [question.id]: { selected: [], other: typedValue(input, others[question.id] ?? "") } }, true)}
+                  onSend={() => submit({ [question.id]: { selected: [], other: (others[question.id] ?? "").trim() } }, true)}
                   picked={selected}
                   question={{ ...question, input }}
                   value={others[question.id] ?? ""}
