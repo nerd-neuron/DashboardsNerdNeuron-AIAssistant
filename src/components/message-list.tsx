@@ -47,16 +47,39 @@ function drawsNothing(message: AssistantMessage): boolean {
   return message.role === "assistant" && !message.content;
 }
 
+/** A message that asks something itself: buttons under it, or a question card still open. */
+function asks(message: AssistantMessage): boolean {
+  if (message.role === "user") return false;
+  return (message.blocks ?? []).some((block) => {
+    const shape = block as {
+      type?: string;
+      answers?: unknown;
+      primary?: { label?: string } | null;
+      replies?: { primary?: { label?: string } | null } | null;
+    };
+    if (shape.type === "questions") return !shape.answers;
+    if (shape.type === "replies") return Boolean(shape.primary?.label);
+    return Boolean(shape.replies?.primary?.label);
+  });
+}
+
 /**
- * For each message: is there a later line from the person? (Its cards are answered.) A system line is not one — a task
- * coming due, or "LinkedIn connected" landing under a card, leaves its buttons as they were.
+ * For each message: are its buttons spent? They are once the person said something after it, or once a newer message
+ * asks something of its own — only the newest question is answerable. A system line is not the person speaking: a task
+ * coming due, or "LinkedIn connected" landing under a card, leaves its buttons as they were. But what the setup says
+ * next because of something that happened outside the chat — "We're connected" after a YES by text, the date card after
+ * LinkedIn connected — retires the card before it: its "I replied YES / I didn't get it" stayed live above the new
+ * question (production, 2026-10-19), because no line of theirs ever came in between.
  */
-function settledFlags(messages: AssistantMessage[]): boolean[] {
+export function settledFlags(messages: AssistantMessage[]): boolean[] {
   const flags = new Array<boolean>(messages.length).fill(false);
   let later = false;
+  let newer = false;
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    flags[index] = later;
-    if (messages[index].role === "user" && !isSystemLine(messages[index])) later = true;
+    const message = messages[index];
+    flags[index] = later || newer;
+    if (message.role === "user" && !isSystemLine(message)) later = true;
+    else if (asks(message)) newer = true;
   }
   return flags;
 }

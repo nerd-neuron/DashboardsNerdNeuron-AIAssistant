@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { initialMessages, isSystemLine, merge, messagesReducer, openQuestionMessage, unansweredIndex } from "../src/state/messages";
+import { settledFlags } from "../src/components/message-list";
 import type { AssistantMessage } from "../src/types";
 
 const message = (id: string, seq: number | null, extra: Partial<AssistantMessage> = {}): AssistantMessage => ({
@@ -113,5 +114,35 @@ describe("a whole read", () => {
     expect(once.loads).toBe(1);
     expect(loaded(once).loads).toBe(2);
     expect(messagesReducer(once, { type: "upsert", messages: [] }).loads).toBe(1);
+  });
+});
+
+
+describe("settledFlags", () => {
+  const msg = (id: string, role: "user" | "assistant", blocks: unknown[] = [], content = "x", sender?: unknown) =>
+    ({ id, role, content, blocks, sender, created_at: "2026-10-19T00:00:00Z" }) as never;
+  const sms = { type: "sms", replies: { primary: { label: "I replied YES" } } };
+  const replies = { type: "replies", primary: { label: "I’ve signed in to LinkedIn" } };
+
+  it("spends a card's buttons once the person speaks after it", () => {
+    expect(settledFlags([msg("a", "assistant", [sms]), msg("b", "user")])).toEqual([true, false]);
+  });
+
+  it("spends them once a newer message asks something of its own, with no line of theirs between", () => {
+    const flags = settledFlags([msg("a", "assistant", [sms]), msg("b", "assistant", [replies])]);
+    expect(flags).toEqual([true, false]);
+    const question = { type: "questions", questions: [] };
+    expect(settledFlags([msg("a", "assistant", [sms]), msg("b", "assistant", [question])])).toEqual([true, false]);
+  });
+
+  it("keeps them live under a line that asks nothing, a system line, or an answered question", () => {
+    const answered = { type: "questions", questions: [], answers: { q: ["x"] } };
+    const system = msg("s", "user", [], "LinkedIn connected", { source: "system", reason: "event" });
+    expect(settledFlags([msg("a", "assistant", [sms]), msg("b", "assistant"), system, msg("c", "assistant", [answered])])).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });
