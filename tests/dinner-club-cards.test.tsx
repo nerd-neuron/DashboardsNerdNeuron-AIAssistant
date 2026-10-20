@@ -112,7 +112,7 @@ describe("the text message card", () => {
     render(<SmsCard block={sms} onReply={vi.fn()} />);
     expect(screen.getByText("Country Club")).toBeTruthy();
     expect(screen.getByText("+1 (408) 555-0142")).toBeTruthy();
-    expect(document.querySelector("[data-slot='assistant-sms-logo']")?.textContent).toBe("C.C");
+    expect(document.querySelector("[data-slot='assistant-sms-logo']")?.getAttribute("src")).toBe("/branding/LogoType.svg");
     expect(screen.getByText("Text message · Now")).toBeTruthy();
     const theirs = document.querySelector("[data-slot='assistant-sms-message'][data-from='them']") as HTMLElement;
     const mine = document.querySelector("[data-slot='assistant-sms-message'][data-from='me']") as HTMLElement;
