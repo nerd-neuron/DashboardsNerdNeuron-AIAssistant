@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
 import { useDictation } from "../hooks/use-dictation";
+import { useLiveDictation } from "../hooks/use-live-dictation";
+import { VoiceBar } from "./voice-bar";
 import { CaptureChip } from "./capture-chip";
 import { TasksPill } from "./tasks-pill";
 
@@ -21,7 +23,22 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const before = useRef("");
-  const dictation = useDictation((heard) => setDraft(`${before.current}${before.current ? " " : ""}${heard}`));
+  const put = (heard: string) => setDraft(`${before.current}${before.current && heard ? " " : ""}${heard}`);
+  const browser = useDictation(put);
+  // Live dictation (the words typed as they are spoken, until the person stops) where the backend offers it;
+  // the browser's own recognition is the fallback when it does not.
+  const live = useLiveDictation(assistant.api, put);
+  const [liveFailed, setLiveFailed] = useState(false);
+  const useLive = live.supported && !liveFailed;
+  const dictation = useLive
+    ? { supported: true, listening: live.state !== "idle", stop: live.stop, start: () => void live.start() }
+    : browser;
+  useEffect(() => {
+    if (live.error && live.error !== "Allow the microphone to dictate.") {
+      setLiveFailed(true);
+      if (browser.supported) browser.start();
+    }
+  }, [live.error, browser]);
 
   useEffect(() => {
     if (focusSignal > 0) inputRef.current?.focus();
@@ -76,14 +93,16 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
                   />
                 }
               >
-                {dictation.listening ? <SquareIcon /> : <MicIcon />}
+                {dictation.listening ? <SquareIcon className="fill-current text-red-500" /> : <MicIcon />}
               </TooltipTrigger>
               <TooltipPopup>{dictation.listening ? "Stop" : "Dictate"}</TooltipPopup>
             </Tooltip>
           ) : null
         }
         header={
-          files.length || captures.length ? (
+          useLive && live.state !== "idle" ? (
+            <VoiceBar levelRef={live.levelRef} onStop={live.stop} seconds={live.seconds} state={live.state} />
+          ) : files.length || captures.length ? (
             <div className="flex flex-wrap gap-1.5" data-slot="assistant-composer-attachments">
               {captures.map((capture) => (
                 <CaptureChip capture={capture} key={capture.id} onRemove={() => assistant.removeCapture(capture.id)} />
@@ -140,6 +159,11 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
         }
         value={draft}
       />
+      {live.error && live.error === "Allow the microphone to dictate." ? (
+        <p className="mt-1.5 px-1 text-destructive text-xs" role="alert">
+          {live.error}
+        </p>
+      ) : null}
     </div>
   );
 }

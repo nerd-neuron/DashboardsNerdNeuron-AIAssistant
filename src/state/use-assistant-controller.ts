@@ -16,6 +16,8 @@ import type {
 import { initialMessages, messagesReducer } from "./messages";
 
 export interface AssistantController {
+  /** The wire client, for parts that talk to the backend themselves (live dictation). */
+  api: AssistantApi;
   ready: boolean;
   busy: boolean;
   /** The conversation could not be loaded: show that, and `retry`, rather than a first-visit greeting. */
@@ -433,6 +435,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   const focusComposer = useCallback(() => setFocusSignal((value) => value + 1), []);
 
   return {
+    api,
     ready,
     busy,
     loadFailed,
