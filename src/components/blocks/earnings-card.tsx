@@ -62,6 +62,16 @@ export function EarningsCard({ block, onReply, settled, disabled }: EarningsCard
                   {column.caption}
                 </p>
               ) : null}
+              {column.rooms ? (
+                <p
+                  className={`mt-1 font-medium text-[11px] uppercase tracking-wider ${
+                    column.picked ? "text-brand" : "text-foreground"
+                  }`}
+                  data-slot="assistant-earnings-rooms"
+                >
+                  {column.rooms}
+                </p>
+              ) : null}
             </div>
           ))}
         </div>

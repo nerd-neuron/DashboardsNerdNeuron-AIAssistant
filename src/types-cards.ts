@@ -116,7 +116,7 @@ export interface EarningsBlock {
   label: string;
   amount?: string;
   note?: string;
-  compare?: { label: string; value: string; caption?: string; picked?: boolean }[];
+  compare?: { label: string; value: string; caption?: string; rooms?: string; picked?: boolean }[];
   strip?: { items: { label: string; value: string }[]; total: { label: string; value: string } };
   /** What the figures rest on, as checked lines: "End to end — the people, the venue, invitations". */
   points?: { title: string; text?: string }[];
