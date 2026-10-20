@@ -22,13 +22,20 @@ export interface SmsCardProps {
 export function SmsCard({ block, onReply, settled, disabled }: SmsCardProps) {
   const messages = (block.messages ?? []).filter((message) => message?.text);
   const initial = /[\p{L}\p{N}]/u.exec(block.sender ?? "")?.[0]?.toUpperCase();
+  const isCountryClub = /^\s*country\s*club\s*$/i.test(block.sender ?? "");
   return (
     <CardShell slot="assistant-sms">
       <div className="mx-auto flex w-full max-w-xs flex-col rounded-[1.75rem] border-[6px] border-primary bg-background p-3" data-slot="assistant-sms-phone">
         <div className="flex flex-col items-center border-border border-b pb-2.5 text-center" data-slot="assistant-sms-from">
-          <span aria-hidden className="mb-1.5 flex size-9 items-center justify-center rounded-full bg-primary font-serif text-base text-primary-foreground">
-            {initial ?? <MessageCircleIcon className="size-4" />}
-          </span>
+          {isCountryClub ? (
+            <span aria-hidden className="mb-1.5 font-serif text-2xl text-foreground leading-none tracking-tight" data-slot="assistant-sms-logo">
+              C<span style={{ color: "var(--sidebar-primary, #9a7440)" }}>.</span>C
+            </span>
+          ) : (
+            <span aria-hidden className="mb-1.5 flex size-9 items-center justify-center rounded-full bg-primary font-serif text-base text-primary-foreground">
+              {initial ?? <MessageCircleIcon className="size-4" />}
+            </span>
+          )}
           <p className="font-semibold text-foreground text-sm">{block.sender}</p>
           {block.number ? <p className="text-muted-foreground text-xs tabular-nums">{block.number}</p> : null}
         </div>
