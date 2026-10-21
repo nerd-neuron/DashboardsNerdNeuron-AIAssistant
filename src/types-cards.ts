@@ -194,6 +194,22 @@ export interface LinkBlock {
   label?: string;
 }
 
+/**
+ * Work in progress: a calm card while something the assistant started runs in the background ("Matching you with
+ * founders for your goal"). `hints` are short phases that say what is being looked at, never a number or a result.
+ * It is replaced, not updated: when the answer lands the assistant writes the answer as its next message and this
+ * one settles into a quiet line. `state: "retry"` is the same card when the work did not finish: `text` says so
+ * and `replies` carries the way to try again.
+ */
+export interface WorkingBlock {
+  type: "working";
+  title: string;
+  hints?: string[];
+  state?: "working" | "retry";
+  text?: string;
+  replies?: CardReplies;
+}
+
 /** Three bounded introductory cards. Copy and figures are supplied by the backend. */
 export interface CuratorIntroBlock {
   type: "curator_intro";
@@ -221,4 +237,5 @@ export type CardBlock =
   | RepliesBlock
   | HeroBlock
   | SmsBlock
-  | LinkBlock;
+  | LinkBlock
+  | WorkingBlock;

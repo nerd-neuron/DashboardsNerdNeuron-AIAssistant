@@ -12,6 +12,7 @@ export { FocusSwitchCard } from "./components/blocks/focus-switch-card";
 export { HeroCard } from "./components/blocks/hero-card";
 export { CuratorIntroCard, type CuratorIntroCardProps } from "./components/blocks/curator-intro-card";
 export { LinkCard } from "./components/blocks/link-card";
+export { WorkingCard } from "./components/blocks/working-card";
 export { OfferCard } from "./components/blocks/offer-card";
 export { PeopleCard } from "./components/blocks/people-card";
 export { ProfileCard } from "./components/blocks/profile-card";

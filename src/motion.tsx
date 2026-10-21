@@ -39,6 +39,10 @@ export const MOTION_CSS = `
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: ada-shimmer 1.8s linear infinite, ada-fade .26s cubic-bezier(.22,1,.36,1) both;
 }
+@keyframes ada-hint { 0%, 100% { opacity: .45 } 30%, 60% { opacity: 1 } }
+@keyframes ada-sweep { from { transform: translateX(-100%) } to { transform: translateX(260%) } }
+[data-slot="assistant-working"] [data-hint] { animation: ada-hint 3.6s ease-in-out infinite; animation-delay: calc(var(--k, 0) * 1.2s); }
+[data-slot="assistant-working"] [data-sweep] { animation: ada-sweep 1.8s cubic-bezier(.4,0,.2,1) infinite; }
 [data-slot="assistant-meta"] { animation: ada-fade .3s ease-out both; animation-delay: .12s; }
 @keyframes ada-card-open { from { clip-path: inset(0 0 100% 0 round 1rem); } to { clip-path: inset(0 0 0 0 round 1rem); } }
 @keyframes ada-part { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -78,6 +82,8 @@ export const MOTION_CSS = `
 @media (hover: none) { [data-ada-copy] { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .ada-w, .ada-note, .ada-rec { animation: none !important; }
+  [data-slot="assistant-working"] [data-hint], [data-slot="assistant-working"] [data-sweep] { animation: none !important; }
+  [data-slot="assistant-working"] [data-sweep] { width: 100%; opacity: .5; }
   .ada-swap, [data-ada-collapse], [data-slot="assistant-voice-caption"] { transition: none !important; }
   [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"],
   [data-ada-enter] [data-ada-card], [data-ada-enter] [data-ada-card] > *, [data-ada-enter] [data-ada-item] { animation: none !important; }
