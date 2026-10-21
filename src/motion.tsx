@@ -143,6 +143,21 @@ export function useSmoothText(target: string): string {
 }
 
 /**
+ * Where a newly arrived group of lines should rest. Pure, so the rule is testable without a browser.
+ *
+ * `groupHeight` is the height of everything that arrived since the person last spoke (her line and its cards);
+ * `visible` is the part of the list neither the portrait nor the composer covers. A group that fits stays glued to
+ * the bottom, as a chat does; one that does not is shown from its first line, and the person scrolls down themselves.
+ */
+export function placeNewGroup(groupHeight: number, visible: number): "bottom" | "top" {
+  return groupHeight <= visible + 1 ? "bottom" : "top";
+}
+
+function isFromPerson(node: Element) {
+  return node.getAttribute("data-ada-role") === "user";
+}
+
+/**
  * Keep a chat glued to its newest line while the person is there.
  *
  * `scroller` is the scrolling element, `content` what grows inside it. While the view is at
@@ -153,6 +168,11 @@ export function useSmoothText(target: string): string {
  */
 export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, content: React.RefObject<HTMLElement | null>) {
   const pinned = useRef(true);
+  // The first line of the group being read from its top, once it was too tall to fit; null while following the end.
+  const anchored = useRef<Element | null>(null);
+  // The first line of what arrived since the person last spoke, and every child already seen.
+  const groupStart = useRef<Element | null>(null);
+  const seen = useRef(new WeakSet<Element>());
   // Where our own last jump left the list: a scroll that moves up from here is the person's.
   const lastTop = useRef(0);
   const [behind, setBehind] = useState(false);
@@ -162,6 +182,8 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const element = scroller.current;
       if (!element) return;
       pinned.current = true;
+      anchored.current = null;
+      groupStart.current = null;
       setBehind(false);
       element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
       lastTop.current = element.scrollTop;
@@ -181,9 +203,11 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const distance = element.scrollHeight - top - element.clientHeight;
       if (distance < 64) {
         pinned.current = true;
+        anchored.current = null; // read to the end: from here the newest words are followed again
         setBehind(false);
       } else if (top < lastTop.current - 1) {
         pinned.current = false;
+        anchored.current = null;
       }
       lastTop.current = top;
     };
@@ -197,6 +221,36 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
     if (!element || !inner || typeof ResizeObserver === "undefined") return;
     let last = inner.offsetHeight;
     let view = element.clientHeight;
+    for (const child of Array.from(inner.children)) seen.current.add(child);
+    // True when it placed the view itself. Only what arrived at the END is new; history loaded above is not.
+    const reveal = () => {
+      const children = Array.from(inner.children);
+      let lastSeen = -1;
+      children.forEach((child, i) => {
+        if (seen.current.has(child)) lastSeen = i;
+      });
+      const fresh = children.slice(lastSeen + 1);
+      for (const child of children) seen.current.add(child);
+      if (!fresh.length && anchored.current) return true; // the anchored group grew: leave the view alone
+      const fromPerson = fresh.find(isFromPerson);
+      const open = groupStart.current;
+      // Her reply starts a group of its own; the person's line before it is not part of what she is read from.
+      if (fromPerson || !open || !inner.contains(open) || isFromPerson(open)) groupStart.current = fromPerson ?? fresh[0];
+      if (!groupStart.current) return false;
+      const style = getComputedStyle(inner);
+      const above = parseFloat(style.paddingTop) || 0;
+      const below = parseFloat(style.paddingBottom) || 0;
+      const start = groupStart.current.getBoundingClientRect().top - inner.getBoundingClientRect().top;
+      const groupHeight = inner.offsetHeight - below - start;
+      if (placeNewGroup(groupHeight, element.clientHeight - above - below) === "bottom") {
+        anchored.current = null;
+        return false;
+      }
+      anchored.current = groupStart.current;
+      element.scrollTop = Math.max(0, start - above);
+      lastTop.current = element.scrollTop;
+      return true;
+    };
     const observer = new ResizeObserver(() => {
       const height = inner.offsetHeight;
       const grew = height > last;
@@ -207,7 +261,10 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       last = height;
       view = element.clientHeight;
       if (!grew && !shrank) return;
+      if (!pinned.current) for (const child of Array.from(inner.children)) seen.current.add(child);
       if (pinned.current) {
+        // A tall group is read from its top and left alone while it grows; anything else follows the end.
+        if (reveal()) return;
         element.scrollTop = element.scrollHeight;
         lastTop.current = element.scrollTop;
       } else if (grew) setBehind(true);

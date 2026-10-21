@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const dash = process.env.DASH_MODULES ?? "/Users/emiro/Projects/NextJsFiles/AiCountryClub-Dashboard-Web/node_modules";
-const out = resolve(here, "out");
+const out = resolve(here, process.env.OUT ?? "out");
 mkdirSync(out, { recursive: true });
 // esbuild is a dependency of tsup, so it sits in the pnpm store rather than at the top of node_modules.
 const { build } = createRequire(resolve(root, "node_modules/.pnpm/esbuild@0.27.7/node_modules/x.js"))("esbuild");
 
 await build({
-  entryPoints: [resolve(here, "entry.tsx")],
+  entryPoints: [resolve(here, process.env.ENTRY ?? "entry.tsx")],
   bundle: true,
   format: "esm",
   outfile: resolve(out, "app.js"),

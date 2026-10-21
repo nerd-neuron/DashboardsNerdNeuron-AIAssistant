@@ -363,6 +363,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
                 className="flex flex-col gap-2"
                 data-ada-enter={entering.get(key)}
                 data-ada-row=""
+                data-ada-role={message.role}
                 data-row-key={key}
                 data-ada-pending={message.client_key && !message.failed ? "" : undefined}
                 key={key}
