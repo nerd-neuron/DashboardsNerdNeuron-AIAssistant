@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssistantApi } from "../api/client";
 
 const SAMPLE_RATE = 24000;
+/** How long after Stop the socket stays open for the final text of the last words. */
+const LATE_RESULT_MS = 8000;
 const REALTIME_URL = "wss://api.openai.com/v1/realtime?intent=transcription";
 
 /** Turns the microphone's float samples into 16-bit PCM and hands them to the page in small chunks. */
@@ -33,7 +35,7 @@ function base64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-export type LiveDictationState = "idle" | "connecting" | "listening" | "finishing";
+export type LiveDictationState = "idle" | "connecting" | "listening";
 
 /**
  * Live dictation: the microphone streams to OpenAI's realtime transcription, and the words land in the
@@ -78,43 +80,63 @@ export function useLiveDictation(api: AssistantApi, onText: (text: string) => vo
     onTextRef.current(joined);
   }, []);
 
-  const teardown = useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    if (timer.current) clearInterval(timer.current);
-    if (limit.current) clearTimeout(limit.current);
-    timer.current = null;
-    limit.current = null;
-    stream.current?.getTracks().forEach((track) => track.stop());
-    stream.current = null;
-    void context.current?.close().catch(() => undefined);
-    context.current = null;
-    const ws = socket.current;
-    socket.current = null;
+  // A socket kept open after Stop, only to receive the final text of what was said last (see `stop`).
+  const late = useRef<WebSocket | null>(null);
+  const lateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Which dictation the words belong to: a late result of a finished one is never written into a new one.
+  const run = useRef(0);
+
+  const closeLate = useCallback(() => {
+    if (lateTimer.current) clearTimeout(lateTimer.current);
+    lateTimer.current = null;
+    const ws = late.current;
+    late.current = null;
     if (ws && ws.readyState <= 1) ws.close();
-    levelRef.current = 0;
-    wanted.current = false;
-    setState("idle");
-    setSeconds(0);
   }, []);
 
+  const teardown = useCallback(
+    (keepSocket = false) => {
+      cancelAnimationFrame(frame.current);
+      if (timer.current) clearInterval(timer.current);
+      if (limit.current) clearTimeout(limit.current);
+      timer.current = null;
+      limit.current = null;
+      stream.current?.getTracks().forEach((track) => track.stop());
+      stream.current = null;
+      void context.current?.close().catch(() => undefined);
+      context.current = null;
+      const ws = socket.current;
+      socket.current = null;
+      if (keepSocket && ws && ws.readyState === 1) {
+        late.current = ws;
+        lateTimer.current = setTimeout(closeLate, LATE_RESULT_MS);
+      } else if (ws && ws.readyState <= 1) ws.close();
+      levelRef.current = 0;
+      wanted.current = false;
+      setState("idle");
+      setSeconds(0);
+    },
+    [closeLate],
+  );
+
+  // Stopping is immediate: the microphone is released and the state is idle in this same call, and the words heard
+  // so far are already in the box (every delta was emitted as it arrived). What the recognizer was still working on
+  // is committed, and its final text — which can take seconds — is written into the same text when it lands, over
+  // a socket kept just for that. Nothing waits for it and nothing about the layout depends on it.
   const stop = useCallback(() => {
     const ws = socket.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN || !wanted.current) {
-      teardown();
-      return;
-    }
-    wanted.current = false;
-    setState("finishing");
-    stream.current?.getTracks().forEach((track) => track.stop());
-    // What is still being heard is committed, and its final text awaited a moment before closing.
-    ws.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-    setTimeout(teardown, 2500);
+    const open = !!ws && ws.readyState === 1 && wanted.current;
+    if (open) ws.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
+    teardown(open);
   }, [teardown]);
 
   const start = useCallback(
     async () => {
       if (state !== "idle") return;
       setError(null);
+      closeLate();
+      run.current += 1;
+      const mine = run.current;
       setState("connecting");
       finished.current = "";
       partial.current = "";
@@ -163,6 +185,7 @@ export function useLiveDictation(api: AssistantApi, onText: (text: string) => vo
           }),
         );
         ws.onmessage = (message) => {
+          if (run.current !== mine) return;
           let event: { type?: string; delta?: string; transcript?: string };
           try {
             event = JSON.parse(String(message.data));
@@ -215,10 +238,16 @@ export function useLiveDictation(api: AssistantApi, onText: (text: string) => vo
         setError(message);
       }
     },
-    [api, emit, state, stop, teardown],
+    [api, closeLate, emit, state, stop, teardown],
   );
 
-  useEffect(() => teardown, [teardown]);
+  useEffect(
+    () => () => {
+      teardown();
+      closeLate();
+    },
+    [closeLate, teardown],
+  );
 
   return { supported, state, listening: state === "listening", error, seconds, levelRef, start, stop };
 }

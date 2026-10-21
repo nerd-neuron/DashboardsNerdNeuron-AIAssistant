@@ -63,7 +63,7 @@ describe("voice mode", () => {
     );
     // Closing, not gone.
     expect(document.querySelector("[data-slot='assistant-voice-bar']")).not.toBeNull();
-    expect(document.querySelector("[data-ada-collapse]")?.getAttribute("data-ada-collapse")).toBe("closed");
+    expect(document.querySelector("[data-ada-voice-bar]")?.getAttribute("data-ada-voice-bar")).toBe("closed");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400);
     });
@@ -81,5 +81,57 @@ describe("voice mode", () => {
     const words = [...document.querySelectorAll("[data-slot='assistant-voice-caption'] .ada-w")];
     expect(words.map((word) => word.textContent)).toEqual(["hello", "there", "friend"]);
     expect(words[0]).toBe(first);
+  });
+});
+
+describe("dictation layout and motion", () => {
+  it("floats the voice bar out of the flow, so opening it cannot move the text box", async () => {
+    mount();
+    await waitFor(() => expect(document.querySelector("[data-slot='assistant-voice-bar']")).not.toBeNull());
+    const anchor = document.querySelector("[data-slot='assistant-voice-anchor']") as HTMLElement;
+    expect(anchor.className).toContain("h-0");
+    const bar = anchor.querySelector("[data-ada-voice-bar]") as HTMLElement;
+    expect(bar.className).toContain("absolute");
+  });
+
+  it("centres the microphone and the stop square: absolute insets and no inherited margin", async () => {
+    mount();
+    await waitFor(() => expect(document.querySelector("[data-slot='assistant-mic-glyphs']")).not.toBeNull());
+    const glyphs = document.querySelector("[data-slot='assistant-mic-glyphs']") as HTMLElement;
+    expect(glyphs.className).toContain("size-4");
+    const icons = [...glyphs.querySelectorAll("svg")];
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) {
+      const cls = icon.getAttribute("class") ?? "";
+      expect(cls).toContain("absolute");
+      expect(cls).toContain("inset-0");
+      // the kit's Button gives descendant svgs -mx-0.5; without this override they sit 2px left of centre
+      expect(cls).toContain("mx-0!");
+    }
+  });
+
+  it("has a reduced-motion rule for every dictation transition", async () => {
+    const { MOTION_CSS } = await import("../src/motion");
+    const reduced = MOTION_CSS.slice(MOTION_CSS.indexOf("prefers-reduced-motion: reduce"));
+    expect(reduced).toContain("[data-ada-voice-bar]");
+    expect(reduced).toContain('[data-slot="assistant-voice-caption"]');
+    expect(reduced).toContain("textarea");
+  });
+
+  it("keeps the existing text first and unchanged, and appends a late result to later typing", async () => {
+    live.current = { ...live.current, state: "idle", listening: false };
+    mount();
+    const box = () => document.querySelector("[data-slot='chat-input'] textarea") as HTMLTextAreaElement;
+    fireEvent.change(box(), { target: { value: "Book the venue" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dictate" }));
+    act(() => onText("and invite"));
+    expect(box().value).toBe("Book the venue and invite");
+    act(() => onText("and invite twelve"));
+    expect(box().value).toBe("Book the venue and invite twelve");
+    // the person types after stopping; the recognizer's final text then lands
+    fireEvent.change(box(), { target: { value: "Book the venue and invite twelve (urgent)" } });
+    act(() => onText("and invite twelve people"));
+    expect(box().value).toBe("Book the venue and invite twelve (urgent) people");
+    live.current = { ...live.current, state: "listening", listening: true };
   });
 });
