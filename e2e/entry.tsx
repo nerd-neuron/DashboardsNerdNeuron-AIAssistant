@@ -56,6 +56,8 @@ const SPEECH = (q.get("speech") ?? "I would like to plan a dinner for twelve peo
 class FakeSocket {
   static OPEN = 1;
   readyState = 0;
+  committed = false;
+  spoken = 0;
   onopen: (() => void) | null = null;
   onmessage: ((m: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -66,10 +68,11 @@ class FakeSocket {
       this.onopen?.();
       let i = 0;
       const speak = () => {
-        if (i >= SPEECH.length || this.readyState !== 1) return;
+        if (i >= SPEECH.length || this.readyState !== 1 || this.committed) return;
         const delta = `${i ? " " : ""}${SPEECH[i]}`;
         this.onmessage?.({ data: JSON.stringify({ type: "conversation.item.input_audio_transcription.delta", delta }) });
         i += 1;
+        this.spoken = i;
         setTimeout(speak, Number(q.get("gap") ?? 260));
       };
       setTimeout(speak, 200);
@@ -77,7 +80,8 @@ class FakeSocket {
   }
   send(data: string) {
     if (JSON.parse(data).type === "input_audio_buffer.commit") {
-      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ type: "conversation.item.input_audio_transcription.completed", transcript: SPEECH.join(" ") }) }), 80);
+      this.committed = true;
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify({ type: "conversation.item.input_audio_transcription.completed", transcript: SPEECH.slice(0, this.spoken).join(" ") }) }), Number(q.get("final") ?? 80));
     }
   }
   close() {

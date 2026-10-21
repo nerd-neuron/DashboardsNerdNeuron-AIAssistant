@@ -9,11 +9,13 @@ import { useDictation } from "../hooks/use-dictation";
 import { useLiveDictation } from "../hooks/use-live-dictation";
 import { useLingering } from "../hooks/use-lingering";
 import { setFlight } from "../flight";
-import { Collapse } from "./collapse";
 import { LiveCaption } from "./live-caption";
 import { VoiceBar } from "./voice-bar";
 import { CaptureChip } from "./capture-chip";
 import { TasksPill } from "./tasks-pill";
+
+/** How long the voice bar and caption stay drawn after dictation stops: one soft fade (see motion.tsx). */
+export const VOICE_EXIT_MS = 220;
 
 /**
  * Where the person talks. Attach, an auto-growing text box, dictation where the browser has
@@ -33,10 +35,26 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
   // Set when the message is sent mid-dictation: the words still in flight from the recognizer must not land in the
   // box after it was cleared.
   const muted = useRef(false);
-  const put = (said: string) => {
+  // The draft as of the latest render, and as the dictation itself last wrote it: a result that lands after Stop
+  // (the recognizer's final text) must not overwrite what the person has typed since — it is appended instead.
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
+  const written = useRef<string | null>(null);
+  const said = useRef("");
+  const put = (heardNow: string) => {
     if (muted.current) return;
-    setHeard(said);
-    setDraft(`${before.current}${before.current && said ? " " : ""}${said}`);
+    const previous = said.current;
+    said.current = heardNow;
+    setHeard(heardNow);
+    const joined = `${before.current}${before.current && heardNow ? " " : ""}${heardNow}`;
+    let next = joined;
+    if (written.current !== null && draftNow.current !== written.current) {
+      const added = heardNow.startsWith(previous) ? heardNow.slice(previous.length) : ` ${heardNow}`;
+      next = `${draftNow.current}${added}`;
+    }
+    written.current = next;
+    draftNow.current = next;
+    setDraft(next);
   };
   const browser = useDictation(put);
   // Live dictation (the words typed as they are spoken, until the person stops) where the backend offers it;
@@ -49,7 +67,7 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
     : browser;
   const voiceOn = useLive && live.state !== "idle";
   // The bar and the caption outlive the state by one exit animation, so stopping eases out instead of vanishing.
-  const voiceShown = useLingering(voiceOn, 300);
+  const voiceShown = useLingering(voiceOn, VOICE_EXIT_MS);
   useEffect(() => {
     if (live.error && live.error !== "Allow the microphone to dictate.") {
       setLiveFailed(true);
@@ -106,11 +124,18 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
           <TasksPill />
         </div>
       ) : null}
-      {useLive ? (
-        <Collapse open={voiceOn}>
-          <VoiceBar levelRef={live.levelRef} seconds={live.seconds} state={live.state} />
-        </Collapse>
-      ) : null}
+      {/* The bar floats just above the text box instead of pushing it: opening and closing it moves nothing, so the
+          text the person already has never shifts when dictation starts or stops. A zero-height anchor in the flow. */}
+      <div className="relative h-0" data-slot="assistant-voice-anchor">
+        {useLive && voiceShown ? (
+          <div
+            className="absolute inset-x-0 bottom-0 mb-1.5 rounded-xl bg-background"
+            data-ada-voice-bar={voiceOn ? "open" : "closed"}
+          >
+            <VoiceBar levelRef={live.levelRef} seconds={live.seconds} state={live.state} />
+          </div>
+        ) : null}
+      </div>
       <ChatInput
         className="bg-transparent p-0"
         endAdornment={
@@ -123,13 +148,14 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
                     aria-pressed={dictation.listening}
                     className="ada-mic"
                     data-listening={dictation.listening ? "" : undefined}
-                    disabled={useLive && live.state === "finishing"}
                     onClick={() => {
                       if (dictation.listening) {
                         dictation.stop();
                       } else {
                         muted.current = false;
                         before.current = draft;
+                        said.current = "";
+                        written.current = draft;
                         setHeard("");
                         dictation.start();
                       }
@@ -140,12 +166,14 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
                   />
                 }
               >
-                {/* One button, one place: the mic and the stop square cross-fade where they stand. */}
-                <span className="relative size-4">
-                  <MicIcon aria-hidden className="ada-swap absolute inset-0 size-4" data-on={dictation.listening ? undefined : ""} />
+                {/* One button, one place: the mic and the stop square cross-fade where they stand. The kit's Button
+                    gives every descendant svg `-mx-0.5` (to pull an inline icon toward its label), which on these
+                    absolutely placed icons slid them 2px left of centre — `mx-0!` takes it back. */}
+                <span className="relative block size-4 shrink-0" data-slot="assistant-mic-glyphs">
+                  <MicIcon aria-hidden className="ada-swap absolute inset-0 mx-0! size-4" data-on={dictation.listening ? undefined : ""} />
                   <SquareIcon
                     aria-hidden
-                    className="ada-swap absolute inset-0 size-4 fill-current text-red-500"
+                    className="ada-swap absolute inset-0 mx-0! size-4 fill-current text-red-500"
                     data-on={dictation.listening ? "" : undefined}
                   />
                 </span>

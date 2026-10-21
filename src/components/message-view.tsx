@@ -32,6 +32,7 @@ import type {
   SmsBlock,
   TableBlock,
   UploadBlock,
+  WorkingBlock,
 } from "../types";
 import { CardReplies } from "./blocks/card-replies";
 import { EarningsCard } from "./blocks/earnings-card";
@@ -44,6 +45,7 @@ import { OfferCard } from "./blocks/offer-card";
 import { PeopleCard } from "./blocks/people-card";
 import { ProfileCard } from "./blocks/profile-card";
 import { SmsCard } from "./blocks/sms-card";
+import { WorkingCard } from "./blocks/working-card";
 import { UploadCard } from "./blocks/upload-card";
 import { ResultNoticeCard } from "./blocks/result-notice-card";
 import { QuestionCard } from "./blocks/question-card";
@@ -166,6 +168,8 @@ export function MessageView({
             {...cardProps}
           />
         );
+      case "working":
+        return <WorkingCard block={block as WorkingBlock} key={key} {...cardProps} />;
       case "replies":
         return <CardReplies key={key} replies={block as RepliesBlock} {...cardProps} />;
       case "table":
@@ -335,7 +339,6 @@ function AssistantLine({
             <time dateTime={message.created_at} title={messageFull(message.created_at)}>
               {messageClock(message.created_at)}
             </time>
-            <CopyButton text={message.content} />
             {took ? (
               <>
                 <span aria-hidden>·</span>
@@ -348,6 +351,7 @@ function AssistantLine({
                 <ToolActivityPill controls={listId} items={items} onToggle={() => setOpen((value) => !value)} open={open} />
               </>
             ) : null}
+            <CopyButton text={message.content} />
           </Meta>
         </ChatMessage>
       ) : null}

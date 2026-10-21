@@ -55,12 +55,12 @@ export function VoiceBar({
     for (const bar of bars.current) if (bar) bar.style.transform = "scaleY(0.12)";
   }, [state]);
 
-  const label = state === "connecting" ? "Getting ready…" : state === "finishing" ? "Finishing…" : "Listening";
+  const label = state === "connecting" ? "Getting ready…" : "Listening";
 
   return (
     <div
       aria-live="polite"
-      className="mb-1.5 flex h-11 items-center gap-3 rounded-xl border border-border/70 bg-secondary/50 px-3"
+      className="flex h-11 items-center gap-3 rounded-xl border border-border/70 bg-secondary/50 px-3"
       data-slot="assistant-voice-bar"
       data-state={state}
     >
