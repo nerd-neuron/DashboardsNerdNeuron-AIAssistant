@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 const { build } = createRequire(resolve(root, "node_modules/.pnpm/esbuild@0.27.7/node_modules/x.js"))("esbuild");
 
 await build({
-  entryPoints: [resolve(here, "entry.tsx")],
+  entryPoints: [resolve(here, process.env.ENTRY ?? "entry.tsx")],
   bundle: true,
   format: "esm",
   outfile: resolve(out, "app.js"),

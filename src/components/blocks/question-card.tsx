@@ -263,7 +263,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
             ) : null;
           const fullHint =
             full && !answered && !sent && question.allow_other !== false ? (
-              <span className="text-muted-foreground text-xs" data-slot="assistant-question-limit">
+              <span className="w-full text-muted-foreground text-xs" data-slot="assistant-question-limit">
                 You can add up to {MAX_OWN_ANSWERS}.
               </span>
             ) : null;
