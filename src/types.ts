@@ -92,8 +92,16 @@ export interface AssistantQuestion {
 
 export interface QuestionAnswer {
   selected: string[];
+  /** The person's one own answer — a one-choice card, a typed field. On a multi-select card: `others` joined with ", ". */
   other?: string;
+  /** A multi-select card's own entries (at most {@link MAX_OWN_ANSWERS}). `other` carries them joined, for an older backend. */
+  others?: string[];
 }
+
+/** How many answers of their own a person may add to one multi-select question. */
+export const MAX_OWN_ANSWERS = 5;
+/** The longest one of those entries. */
+export const MAX_OWN_ANSWER_LENGTH = 80;
 
 export type QuestionAnswers = Record<string, QuestionAnswer>;
 
