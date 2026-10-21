@@ -45,7 +45,11 @@ export function WorkingCard({ block, onReply, settled, disabled }: WorkingCardPr
       data-state={retry ? "retry" : "working"}
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-brand">
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+            retry ? "bg-primary text-brand" : "border border-border bg-background"
+          }`}
+        >
           {retry ? (
             <RotateCcwIcon aria-hidden className="size-4" />
           ) : (
@@ -62,7 +66,7 @@ export function WorkingCard({ block, onReply, settled, disabled }: WorkingCardPr
       {!retry ? (
         <>
           <div aria-hidden className="relative h-1 w-full overflow-hidden rounded-full bg-muted">
-            <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-brand" data-sweep="" />
+            <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-foreground/60" data-sweep="" />
           </div>
           {hints.length ? (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs">
