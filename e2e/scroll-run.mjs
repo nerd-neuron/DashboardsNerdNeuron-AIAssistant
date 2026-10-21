@@ -27,8 +27,7 @@ const base = `http://localhost:${server.address().port}/`;
 
 const STATE = `(() => {
   const list = document.querySelector("[role='log']");
-  const rows = [...list.querySelectorAll("[data-ada-row]")];
-  const last = rows[rows.length - 1];
+  const last = list.firstElementChild.lastElementChild;
   const lb = list.getBoundingClientRect();
   const composer = document.querySelector("[data-slot='assistant-composer']")?.getBoundingClientRect();
   const lastTop = last ? last.getBoundingClientRect().top : null;
@@ -70,7 +69,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
     await send(p);
     await p.waitForTimeout(1200);
     console.log("   mid-stream", JSON.stringify(await p.evaluate(STATE)));
-    await p.waitForTimeout(6000);
+    await p.waitForTimeout(9500);
   });
   await scenario(browser, "scrolled-up", size, "people=14&think=1500", async (p) => {
     await send(p);

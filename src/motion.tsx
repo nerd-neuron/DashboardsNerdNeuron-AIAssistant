@@ -175,6 +175,7 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
   const seen = useRef(new WeakSet<Element>());
   // Where our own last jump left the list: a scroll that moves up from here is the person's.
   const lastTop = useRef(0);
+  const lastHeight = useRef(0);
   const [behind, setBehind] = useState(false);
 
   const toBottom = useCallback(
@@ -198,18 +199,27 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
     // reply has already grown the list, and measured then it looked like the person had scrolled away: the
     // reply landed under "Latest" (production, 2026-10-14, on a phone, after every card answered).
     lastTop.current = element.scrollTop;
+    lastHeight.current = element.scrollHeight;
     const onScroll = () => {
       const top = element.scrollTop;
+      // The event of our own jump to a message's top: the person has not moved, so it changes nothing — even when
+      // the message was only a little taller than the room and its top still leaves the end within reach.
+      if (anchored.current && Math.abs(top - lastTop.current) < 1) return;
       const distance = element.scrollHeight - top - element.clientHeight;
       if (distance < 64) {
         pinned.current = true;
-        anchored.current = null; // read to the end: from here the newest words are followed again
+        // Read to the end: from here the newest words are followed again, and the group is no longer one to anchor.
+        if (anchored.current) groupStart.current = null;
+        anchored.current = null;
         setBehind(false);
-      } else if (top < lastTop.current - 1) {
+      } else if (top < lastTop.current - 1 && element.scrollHeight >= lastHeight.current) {
+        // (A list that got shorter under a still scroll position is the browser clamping it, not the person.)
         pinned.current = false;
         anchored.current = null;
+        groupStart.current = null;
       }
       lastTop.current = top;
+      lastHeight.current = element.scrollHeight;
     };
     element.addEventListener("scroll", onScroll, { passive: true });
     return () => element.removeEventListener("scroll", onScroll);
@@ -235,7 +245,11 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const fromPerson = fresh.find(isFromPerson);
       const open = groupStart.current;
       // Her reply starts a group of its own; the person's line before it is not part of what she is read from.
-      if (fromPerson || !open || !inner.contains(open) || isFromPerson(open)) groupStart.current = fromPerson ?? fresh[0];
+      if (fromPerson || !open || !inner.contains(open)) groupStart.current = fromPerson ?? fresh[0] ?? null;
+      // What is read from its top is her reply, never the person's own line above it.
+      while (groupStart.current && isFromPerson(groupStart.current) && groupStart.current.nextElementSibling) {
+        groupStart.current = groupStart.current.nextElementSibling;
+      }
       if (!groupStart.current) return false;
       const style = getComputedStyle(inner);
       const above = parseFloat(style.paddingTop) || 0;
@@ -260,7 +274,9 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const shrank = element.clientHeight < view;
       last = height;
       view = element.clientHeight;
-      if (!grew && !shrank) return;
+      // Her streamed text swapped for the finished message is a new element at about the same height.
+      const swapped = anchored.current !== null && !inner.contains(anchored.current);
+      if (!grew && !shrank && !swapped) return;
       if (!pinned.current) for (const child of Array.from(inner.children)) seen.current.add(child);
       if (pinned.current) {
         // A tall group is read from its top and left alone while it grows; anything else follows the end.
