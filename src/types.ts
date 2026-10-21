@@ -373,6 +373,8 @@ export interface AssistantPersona {
 export interface FocusSwitchTarget {
   id: string;
   title: string;
+  /** Present only when accepting a focus-switch card; absent for ordinary task navigation. */
+  confirmationRequestId?: string;
 }
 
 export interface AssistantConfig {

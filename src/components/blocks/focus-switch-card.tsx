@@ -36,6 +36,8 @@ function when(block: FocusSwitchBlock): string {
  */
 export function FocusSwitchCard({ block, onOpen, onStay, settled, disabled }: FocusSwitchCardProps) {
   const [choice, setChoice] = useState<"open" | "stay" | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const done = settled || choice !== null;
   const detail = when(block);
   return (
@@ -61,15 +63,24 @@ export function FocusSwitchCard({ block, onOpen, onStay, settled, disabled }: Fo
           {detail ? <p className="mt-1 text-muted-foreground text-xs">{detail}</p> : null}
         </div>
       </div>
+      {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
       {done ? (
         <p className="text-muted-foreground text-xs">{choice === "stay" ? "Staying here." : `Opened ${block.to.title}.`}</p>
       ) : (
         <ChatReplies>
           <ChatReply
-            disabled={disabled}
+            disabled={disabled || pending}
             onClick={async () => {
-              setChoice("open");
-              await onOpen(block);
+              setPending(true);
+              setError(null);
+              try {
+                await onOpen(block);
+                setChoice("open");
+              } catch (reason) {
+                setError(reason instanceof Error ? reason.message : "The switch could not be confirmed. Try again.");
+              } finally {
+                setPending(false);
+              }
             }}
             variant="primary"
           >
@@ -78,7 +89,7 @@ export function FocusSwitchCard({ block, onOpen, onStay, settled, disabled }: Fo
           {block.from ? (
             <ChatRepliesRow>
               <ChatReply
-                disabled={disabled}
+                disabled={disabled || pending}
                 index={1}
                 onClick={() => {
                   setChoice("stay");

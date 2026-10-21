@@ -207,7 +207,11 @@ export function MessageView({
             disabled={assistant.busy}
             key={key}
             onOpen={async (item) => {
-              await config.onFocusSwitch?.({ id: item.to.id, title: item.to.title });
+              await config.onFocusSwitch?.({
+                id: item.to.id,
+                title: item.to.title,
+                confirmationRequestId: item.request_id,
+              });
               if (item.then_message) await assistant.send(item.then_message);
             }}
             onStay={(item) => void assistant.send(`Stay on ${item.from?.title ?? "this event"}.`)}

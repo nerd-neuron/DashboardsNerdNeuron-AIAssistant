@@ -207,14 +207,14 @@ describe("FocusSwitchCard", () => {
     then_message: "Who registered?",
   };
 
-  it("moves only on the person's yes", () => {
+  it("moves only on the person's yes", async () => {
     const onOpen = vi.fn();
     const onStay = vi.fn();
     render(<FocusSwitchCard block={block} onOpen={onOpen} onStay={onStay} />);
     expect(screen.getByText(/You're on/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Open Northwind dinner/ }));
     expect(onOpen).toHaveBeenCalledWith(block);
-    expect(screen.getByText("Opened Northwind dinner.")).toBeTruthy();
+    expect(await screen.findByText("Opened Northwind dinner.")).toBeTruthy();
   });
 
   it("can stay", () => {
