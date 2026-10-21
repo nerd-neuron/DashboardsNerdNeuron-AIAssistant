@@ -79,7 +79,7 @@ export const MOTION_CSS = `
 /* A message the person has not noticed yet: a soft ring on its bubble and a pulsing dot on the pane's pill. */
 @keyframes ada-cue-ring { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent) } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent) } }
 @keyframes ada-cue-ping { 0% { transform: scale(1); opacity: .6 } 80%, 100% { transform: scale(2.6); opacity: 0 } }
-[data-ada-new] [data-slot="chat-message-bubble"] { border-radius: inherit; animation: ada-cue-ring 1.8s ease-in-out infinite; }
+[data-ada-new] [data-slot="chat-message-bubble"] { animation: ada-cue-ring 1.8s ease-in-out infinite; }
 .ada-cue-ping { animation: ada-cue-ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
 @media (prefers-reduced-motion: reduce) {
   [data-ada-new] [data-slot="chat-message-bubble"], .ada-cue-ping { animation: none !important; }
