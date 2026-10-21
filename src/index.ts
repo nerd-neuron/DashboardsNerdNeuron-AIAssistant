@@ -10,6 +10,7 @@ export { EarningsCard } from "./components/blocks/earnings-card";
 export { FactsCard } from "./components/blocks/facts-card";
 export { FocusSwitchCard } from "./components/blocks/focus-switch-card";
 export { HeroCard } from "./components/blocks/hero-card";
+export { CuratorIntroCard, type CuratorIntroCardProps } from "./components/blocks/curator-intro-card";
 export { LinkCard } from "./components/blocks/link-card";
 export { OfferCard } from "./components/blocks/offer-card";
 export { PeopleCard } from "./components/blocks/people-card";

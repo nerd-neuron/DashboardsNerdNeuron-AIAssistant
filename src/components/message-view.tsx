@@ -16,6 +16,7 @@ import type {
   AssistantMessage,
   CardReply,
   ChecklistBlock,
+  CuratorIntroBlock,
   DocumentBlock,
   EarningsBlock,
   FactsBlock,
@@ -37,6 +38,7 @@ import { EarningsCard } from "./blocks/earnings-card";
 import { FactsCard } from "./blocks/facts-card";
 import { FocusSwitchCard } from "./blocks/focus-switch-card";
 import { HeroCard } from "./blocks/hero-card";
+import { CuratorIntroCard } from "./blocks/curator-intro-card";
 import { LinkCard } from "./blocks/link-card";
 import { OfferCard } from "./blocks/offer-card";
 import { PeopleCard } from "./blocks/people-card";
@@ -146,6 +148,8 @@ export function MessageView({
         return <EarningsCard block={block as EarningsBlock} key={key} {...cardProps} />;
       case "people":
         return <PeopleCard block={block as PeopleBlock} key={key} {...cardProps} />;
+      case "curator_intro":
+        return <CuratorIntroCard block={block as CuratorIntroBlock} key={key} {...cardProps} />;
       case "hero":
         return <HeroCard block={block as HeroBlock} key={key} {...cardProps} />;
       case "sms":

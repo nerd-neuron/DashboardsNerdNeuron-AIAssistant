@@ -194,7 +194,24 @@ export interface LinkBlock {
   label?: string;
 }
 
+/** Three bounded introductory cards. Copy and figures are supplied by the backend. */
+export interface CuratorIntroBlock {
+  type: "curator_intro";
+  step: "network" | "brand" | "earn";
+  kicker: string;
+  title: string;
+  tiles: { title: string; text: string }[];
+  days?: { day: string; title: string }[];
+  example?: { label: string; text: string };
+  chain?: string[];
+  range?: { value: string; caption: string }[];
+  note?: string;
+  footer?: string;
+  replies?: CardReplies;
+}
+
 export type CardBlock =
+  | CuratorIntroBlock
   | ProfileBlock
   | FactsBlock
   | OfferBlock
