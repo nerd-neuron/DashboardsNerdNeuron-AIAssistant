@@ -1,11 +1,19 @@
 "use client";
 
 import { ChatChoice, ChatChoices, ChatReply, Input } from "@momentumworld/ui-react";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { useOptionalAssistant } from "../../context";
-import type { AssistantQuestion, QuestionAnswers, QuestionOption, QuestionsBlock } from "../../types";
+import {
+  type AssistantQuestion,
+  MAX_OWN_ANSWER_LENGTH,
+  MAX_OWN_ANSWERS,
+  type QuestionAnswer,
+  type QuestionAnswers,
+  type QuestionOption,
+  type QuestionsBlock,
+} from "../../types";
 import { TypedAnswer, typedReady } from "./typed-answer";
 
 export interface QuestionCardProps {
@@ -19,10 +27,22 @@ export interface QuestionCardProps {
 export function answerText(questions: AssistantQuestion[], answers: QuestionAnswers): string {
   const lines = questions.map((question) => {
     const answer = answers[question.id];
-    const picked = [...(answer?.selected ?? []), ...(answer?.other ? [answer.other] : [])];
+    const picked = [...(answer?.selected ?? []), ...ownOf(answer)];
     return questions.length === 1 ? picked.join(", ") : `${question.header}: ${picked.join(", ")}`;
   });
   return lines.join("\n");
+}
+
+/** Their own words in one answer: the `others` list when there is one (`other` repeats it joined), else the single `other`. */
+function ownOf(answer?: QuestionAnswer): string[] {
+  if (!answer) return [];
+  if (answer.others) return answer.others;
+  return answer.other ? [answer.other] : [];
+}
+
+/** The entry as it will be stored: trimmed, inner whitespace collapsed. */
+function tidy(value: string): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, MAX_OWN_ANSWER_LENGTH);
 }
 
 /** Options with a line under them are drawn as rows (the demo's described options); bare ones as chips. */
@@ -48,20 +68,28 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const [picked, setPicked] = useState<Record<string, string[]>>(() => prefilled(block.questions));
   const [others, setOthers] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState<string | null>(null);
+  // A multi-select question's own entries (up to five), by question. A one-choice question keeps its one in `others`.
+  const [owns, setOwns] = useState<Record<string, string[]>>({});
   const [typed, setTyped] = useState("");
+  const [problem, setProblem] = useState("");
+  const [announce, setAnnounce] = useState("");
   const [sent, setSent] = useState(false);
   const single = block.questions.length === 1 && !block.questions[0].multi_select;
 
   const collect = (overrides?: Record<string, string[]>): QuestionAnswers => {
     const source = overrides ?? picked;
     return Object.fromEntries(
-      block.questions.map((question) => [
-        question.id,
-        {
-          selected: source[question.id] ?? [],
-          ...(others[question.id] ? { other: others[question.id] } : {}),
-        },
-      ]),
+      block.questions.map((question) => {
+        const list = question.multi_select && !question.input && question.options.length > 0 ? (owns[question.id] ?? []) : [];
+        return [
+          question.id,
+          {
+            selected: source[question.id] ?? [],
+            // `other` repeats the list joined, so a backend that predates `others` still reads every word.
+            ...(list.length ? { others: list, other: list.join(", ") } : others[question.id] ? { other: others[question.id] } : {}),
+          },
+        ];
+      }),
     );
   };
 
@@ -96,7 +124,12 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   };
 
   const ready = block.questions.every((question) =>
-    (picked[question.id]?.length ?? 0) > 0 || (question.input || question.options.length === 0 ? typedReady(question.input ?? "text", others[question.id] ?? "") : Boolean(others[question.id])),
+    (picked[question.id]?.length ?? 0) > 0 ||
+    (question.input || question.options.length === 0
+      ? typedReady(question.input ?? "text", others[question.id] ?? "")
+      : question.multi_select
+        ? (owns[question.id]?.length ?? 0) > 0
+        : Boolean(others[question.id])),
   );
 
   const several = block.questions.length > 1;
@@ -106,8 +139,16 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
       <div className={several ? "grid gap-5 sm:grid-cols-2" : "flex flex-col gap-4"} data-slot="assistant-questions-grid">
         {block.questions.map((question) => {
           const chosen = answered?.[question.id];
-          const selected = chosen ? [...chosen.selected, ...(chosen.other ? [chosen.other] : [])] : (picked[question.id] ?? []);
-          const own = others[question.id];
+          const selected = chosen ? [...chosen.selected, ...ownOf(chosen)] : (picked[question.id] ?? []);
+          const many = Boolean(question.multi_select);
+          // Their own entries here: a list on a multi-select question, at most one on a one-choice question.
+          const ownList = many ? (owns[question.id] ?? []) : others[question.id] ? [others[question.id]] : [];
+          const full = many && ownList.length >= MAX_OWN_ANSWERS;
+          const removeOwn = (entry: string) => {
+            if (many) setOwns({ ...owns, [question.id]: ownList.filter((item) => item !== entry) });
+            else setOthers({ ...others, [question.id]: "" });
+            setAnnounce(`Removed ${entry}`);
+          };
           const locked = Boolean(answered) || sent || disabled;
           const rows = describes(question);
           // Nothing to tap: the answer is typed, into a field with Send — not an empty card with a small "Add".
@@ -140,24 +181,36 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
             );
           }
           const addField =
-            !answered && !sent && question.allow_other !== false && !own ? (
+            !answered && !sent && question.allow_other !== false && (many ? !full : ownList.length === 0) ? (
               adding === question.id ? (
                 <form
-                  className="flex items-center gap-1.5"
+                  className={rows ? "flex w-full flex-col gap-1" : "flex flex-col gap-1"}
                   onSubmit={(event) => {
                     event.preventDefault();
-                    const value = typed.trim();
+                    const value = tidy(typed);
                     if (!value) return;
-                    const updated = { ...others, [question.id]: value };
-                    setOthers(updated);
+                    if (many) {
+                      const taken = [...question.options.map((option) => option.label), ...ownList];
+                      if (taken.some((label) => label.trim().toLowerCase() === value.toLowerCase())) {
+                        setProblem(`“${value}” is already there.`);
+                        return;
+                      }
+                      setOwns({ ...owns, [question.id]: [...ownList, value] });
+                      setAnnounce(`Added ${value}`);
+                    } else {
+                      setOthers({ ...others, [question.id]: value });
+                    }
                     setAdding(null);
                     setTyped("");
+                    setProblem("");
                     if (single) {
                       submit({ [question.id]: { selected: [], other: value } }, true);
                     }
                   }}
                 >
                   <Input
+                    aria-describedby={problem ? `${question.id}-own-problem` : undefined}
+                    aria-invalid={problem ? true : undefined}
                     aria-label={`Your own answer to: ${question.question}`}
                     autoFocus
                     className={
@@ -165,13 +218,27 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                         ? "w-full rounded-xl [&>[data-slot=input]]:h-[34px] [&>[data-slot=input]]:leading-[34px]"
                         : "w-44 rounded-full [&>[data-slot=input]]:h-[30px] [&>[data-slot=input]]:leading-[30px]"
                     }
-                    onChange={(event) => setTyped(event.target.value)}
+                    maxLength={many ? MAX_OWN_ANSWER_LENGTH : undefined}
+                    onChange={(event) => {
+                      setTyped(event.target.value);
+                      setProblem("");
+                    }}
                     onKeyDown={(event) => {
-                      if (event.key === "Escape") setAdding(null);
+                      if (event.key === "Escape") {
+                        event.stopPropagation();
+                        setAdding(null);
+                        setTyped("");
+                        setProblem("");
+                      }
                     }}
                     placeholder={question.other_placeholder || "Your answer…"}
                     value={typed}
                   />
+                  {problem ? (
+                    <span className="text-destructive text-xs" id={`${question.id}-own-problem`} role="alert">
+                      {problem}
+                    </span>
+                  ) : null}
                 </form>
               ) : (
                 <button
@@ -182,13 +249,23 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                   }
                   data-ada-item=""
                   disabled={disabled}
-                  onClick={() => setAdding(question.id)}
+                  onClick={() => {
+                    setAdding(question.id);
+                    setTyped("");
+                    setProblem("");
+                  }}
                   type="button"
                 >
                   <PlusIcon aria-hidden className="size-3.5" />
                   {question.other_label || "Add"}
                 </button>
               )
+            ) : null;
+          const fullHint =
+            full && !answered && !sent && question.allow_other !== false ? (
+              <span className="text-muted-foreground text-xs" data-slot="assistant-question-limit">
+                You can add up to {MAX_OWN_ANSWERS}.
+              </span>
             ) : null;
           return (
             <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>
@@ -205,15 +282,17 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                       selected={selected.includes(option.label)}
                     />
                   ))}
-                  {own ? (
+                  {ownList.map((entry) => (
                     <OptionRow
-                      multiple={Boolean(question.multi_select)}
-                      onClick={() => setOthers({ ...others, [question.id]: "" })}
-                      option={{ label: own, description: "Your own" }}
+                      key={`own-${entry}`}
+                      multiple={many}
+                      onClick={() => removeOwn(entry)}
+                      option={{ label: entry, description: "Your own · tap to remove" }}
                       selected
                     />
-                  ) : null}
+                  ))}
                   {addField}
+                  {fullHint}
                 </div>
               ) : (
                 <ChatChoices multiple={Boolean(question.multi_select)}>
@@ -229,18 +308,23 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                       {option.label}
                     </ChatChoice>
                   ))}
-                  {own ? (
-                    <ChatChoice onClick={() => setOthers({ ...others, [question.id]: "" })} selected>
-                      {own}
+                  {ownList.map((entry) => (
+                    <ChatChoice aria-label={`Remove ${entry}`} key={`own-${entry}`} onClick={() => removeOwn(entry)} selected>
+                      {entry}
+                      <XIcon aria-hidden className="ml-1 size-3 opacity-70" />
                     </ChatChoice>
-                  ) : null}
+                  ))}
                   {addField}
+                  {fullHint}
                 </ChatChoices>
               )}
             </fieldset>
           );
         })}
       </div>
+      <span aria-live="polite" className="sr-only" role="status">
+        {announce}
+      </span>
       {!answered && !sent && !single ? (
         <div className="flex justify-end">
           <ChatReply disabled={!ready || disabled} onClick={() => submit(collect())} variant="primary">
