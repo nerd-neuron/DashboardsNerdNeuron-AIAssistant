@@ -76,7 +76,14 @@ export const MOTION_CSS = `
 [data-slot="assistant-meta"] time { opacity: .75; }
 [data-ada-row]:hover [data-ada-copy], [data-ada-row]:focus-within [data-ada-copy] { opacity: 1; }
 @media (hover: none) { [data-ada-copy] { opacity: 1; } }
+/* A message the person has not noticed yet: a soft ring on its bubble and a pulsing dot on the pane's pill. */
+@keyframes ada-cue-ring { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent) } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent) } }
+@keyframes ada-cue-ping { 0% { transform: scale(1); opacity: .6 } 80%, 100% { transform: scale(2.6); opacity: 0 } }
+[data-ada-new] [data-slot="chat-message-bubble"] { border-radius: inherit; animation: ada-cue-ring 1.8s ease-in-out infinite; }
+.ada-cue-ping { animation: ada-cue-ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
 @media (prefers-reduced-motion: reduce) {
+  [data-ada-new] [data-slot="chat-message-bubble"], .ada-cue-ping { animation: none !important; }
+  [data-ada-new] [data-slot="chat-message-bubble"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
   .ada-w, .ada-note, .ada-rec { animation: none !important; }
   .ada-swap, [data-ada-collapse], [data-slot="assistant-voice-caption"] { transition: none !important; }
   [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"],

@@ -12,6 +12,7 @@ import { AssistantHeader } from "./assistant-header";
 import { CHROME_REACH, ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { type NewMessageCue, NewMessageBadge, useNewMessageCueClearing } from "./new-message-cue";
 import { AssistantTasksPanel } from "./tasks-panel";
 
 export interface AssistantPaneProps {
@@ -30,6 +31,11 @@ export interface AssistantPaneProps {
   replace?: ReactNode;
   /** The Tasks pill and panel; off where the chat has no tasks of its own (a club's invitation page). */
   tasks?: boolean;
+  /**
+   * Draws attention to one message the person has not noticed (a "New message" pill, a pulsing ring on its bubble) and
+   * calls `onSeen` on the first interaction anywhere in the pane. The host owns what "seen" means and remembers it.
+   */
+  newMessageCue?: NewMessageCue;
 }
 
 /**
@@ -89,23 +95,35 @@ function useChromeHeights(replaced: boolean) {
  * with a deepening blur and a wash of the page colour behind it, so a message passing under
  * either softens away instead of being cut off by a line.
  */
-export function AssistantPane({ variant = "docked", className, replace, tasks = true }: AssistantPaneProps) {
+export function AssistantPane({ variant = "docked", className, replace, tasks = true, newMessageCue }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
   const narrow = useNarrow();
   const replaced = replace != null;
   const chrome = useChromeHeights(replaced);
+  // A message the person has not noticed: the pill, the ring on its bubble, and any touch of the pane clears them.
+  const root = useRef<HTMLDivElement>(null);
+  useNewMessageCueClearing(root, newMessageCue);
+  const cued = newMessageCue?.messageId ?? null;
+  const showCue = () => {
+    const node = root.current?.querySelector<HTMLElement>("[data-ada-new]");
+    node?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (cued) newMessageCue?.onSeen(cued);
+  };
   return (
+    <div className="contents" ref={root}>
     <ChatStage
       aria-label={`Conversation with ${config.persona?.name ?? "Ada"}`}
       className={cn("h-full", className)}
+      data-new-message={cued ? "" : undefined}
       data-slot="assistant-pane"
       data-variant={variant}
       role="region"
       style={chrome.style}
     >
       <AssistantMotionStyles />
+      {cued ? <NewMessageBadge onPress={showCue} /> : null}
       {replaced ? (
         <div
           className="absolute inset-0 flex min-h-0 flex-col"
@@ -117,7 +135,7 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
         </div>
       ) : null}
       <div className={cn("absolute inset-0 flex min-h-0 flex-col", replaced && "hidden")}>
-        <MessageList centered={stage} />
+        <MessageList centered={stage} highlight={cued} />
       </div>
       <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
         <ChromeBackdrop side="top" />
@@ -173,5 +191,6 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
       )}
       {tasks ? <AssistantTasksPanel /> : null}
     </ChatStage>
+    </div>
   );
 }

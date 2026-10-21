@@ -260,7 +260,7 @@ export function useHeld(messages: AssistantMessage[]): Set<string> {
   return held;
 }
 
-export function MessageList({ centered = false }: { centered?: boolean }) {
+export function MessageList({ centered = false, highlight = null }: { centered?: boolean; highlight?: string | null }) {
   const assistant = useAssistant();
   const { streaming, busy, hasMore, ready, loadFailed } = assistant;
   const held = useHeld(assistant.messages);
@@ -365,6 +365,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
                 data-ada-row=""
                 data-row-key={key}
                 data-ada-pending={message.client_key && !message.failed ? "" : undefined}
+                data-ada-new={highlight && (key === highlight || message.id === highlight) ? "" : undefined}
                 key={key}
               >
                 {showDay ? (
