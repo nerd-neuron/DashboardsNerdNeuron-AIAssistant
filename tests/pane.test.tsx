@@ -77,7 +77,10 @@ describe("the thinking bubble", () => {
     act(() => {
       void send?.("Why do you need my website?");
     });
-    expect(await screen.findByText("Because it shows who you sell to.")).toBeTruthy();
+    // Her words may be drawn a word to a span (they ease in), so read the bubble, not one element.
+    await waitFor(() =>
+      expect(container.querySelector("[data-slot='assistant-pane']")?.textContent).toContain("Because it shows who you sell to."),
+    );
     // Still busy (the turn has not closed), yet nothing says "Thinking…" under the answer.
     expect(container.querySelector("[data-slot='assistant-thinking']")).toBeNull();
     await act(async () => release());

@@ -1,7 +1,5 @@
 "use client";
 
-import { Button } from "@momentumworld/ui-react";
-import { SquareIcon } from "lucide-react";
 import { type MutableRefObject, useEffect, useRef } from "react";
 
 import type { LiveDictationState } from "../hooks/use-live-dictation";
@@ -13,19 +11,19 @@ function clock(seconds: number): string {
 }
 
 /**
- * The strip that replaces the composer's toolbar while the person dictates: a live waveform that moves with
- * their voice, the time, and a Stop button. It never stops on its own — silence is just a quiet waveform.
+ * The strip above the composer's text box while the person dictates: a live waveform that moves with their voice
+ * and the time. It has NO stop button of its own — the one Stop is the composer's microphone button, which turns
+ * into a square where it stands, so stopping never moves anything. It never stops by itself: silence is a quiet
+ * waveform.
  */
 export function VoiceBar({
   state,
   seconds,
   levelRef,
-  onStop,
 }: {
   state: LiveDictationState;
   seconds: number;
   levelRef: MutableRefObject<number>;
-  onStop: () => void;
 }) {
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const history = useRef<number[]>(Array(BARS).fill(0));
@@ -50,24 +48,31 @@ export function VoiceBar({
     return () => cancelAnimationFrame(raf);
   }, [state, levelRef]);
 
+  // Leaving: the bars settle flat instead of freezing mid-wave.
+  useEffect(() => {
+    if (state === "listening") return;
+    history.current = Array(BARS).fill(0);
+    for (const bar of bars.current) if (bar) bar.style.transform = "scaleY(0.12)";
+  }, [state]);
+
   const label = state === "connecting" ? "Getting ready…" : state === "finishing" ? "Finishing…" : "Listening";
 
   return (
     <div
       aria-live="polite"
-      className="mb-2 flex items-center gap-3 rounded-2xl border border-border bg-secondary/60 px-3 py-2 shadow-sm backdrop-blur"
+      className="mb-1.5 flex h-11 items-center gap-3 rounded-xl border border-border/70 bg-secondary/50 px-3"
       data-slot="assistant-voice-bar"
       data-state={state}
     >
-      <span className="relative flex size-2.5 shrink-0" aria-hidden>
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-500 opacity-60" />
+      <span aria-hidden className="relative flex size-2.5 shrink-0">
+        <span className="ada-rec absolute inline-flex size-full rounded-full bg-red-500" />
         <span className="relative inline-flex size-2.5 rounded-full bg-red-500" />
       </span>
-      <span className="w-[4.5rem] shrink-0 font-medium text-xs">{label}</span>
-      <div className="flex h-8 min-w-0 flex-1 items-center justify-center gap-[3px]" aria-hidden>
+      <span className="w-[5.5rem] shrink-0 font-medium text-xs">{label}</span>
+      <div aria-hidden className="flex h-7 min-w-0 flex-1 items-center justify-center gap-[3px]">
         {Array.from({ length: BARS }, (_, index) => (
           <span
-            className="h-full w-[3px] origin-center rounded-full bg-foreground/70 transition-transform duration-75"
+            className="h-full w-[3px] origin-center rounded-full bg-foreground/60 transition-transform duration-75"
             key={index}
             ref={(node) => {
               bars.current[index] = node;
@@ -77,17 +82,6 @@ export function VoiceBar({
         ))}
       </div>
       <span className="w-10 shrink-0 text-right font-mono text-muted-foreground text-xs tabular-nums">{clock(seconds)}</span>
-      <Button
-        aria-label="Stop dictation"
-        className="shrink-0 rounded-full"
-        disabled={state === "finishing"}
-        onClick={onStop}
-        size="sm"
-        type="button"
-      >
-        <SquareIcon className="fill-current" />
-        Stop
-      </Button>
     </div>
   );
 }

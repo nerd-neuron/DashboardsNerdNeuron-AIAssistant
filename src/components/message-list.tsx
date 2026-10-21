@@ -5,9 +5,11 @@ import { ArrowDownIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
+import { useSendFlight } from "../hooks/use-send-flight";
 import { useSmoothText, useStickToBottom } from "../motion";
 import { isSystemEvent, isSystemLine, unansweredIndex } from "../state/messages";
 import type { AssistantMessage } from "../types";
+import { AnimatedMarkdown } from "./animated-markdown";
 import { AssistantOpeningView } from "./opening";
 import { CHROME_REACH } from "./chrome-backdrop";
 import { MessageView, humanToolName } from "./message-view";
@@ -162,7 +164,7 @@ function LiveBubble({ streaming, activity }: { streaming: string; activity: stri
       <ChatMessage from="assistant">
         {text ? (
           <ChatMessageBubble className="bg-card ring-1 ring-border" from="assistant">
-            <Markdown>{text}</Markdown>
+            <AnimatedMarkdown>{text}</AnimatedMarkdown>
           </ChatMessageBubble>
         ) : (
           <div
@@ -312,6 +314,8 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
   useLayoutEffect(() => {
     if (lastOwn) toBottom();
   }, [lastOwn, toBottom]);
+  // After the scroll above, so the bubble is measured where it will actually rest.
+  useSendFlight(messages, content, keyOf);
 
   // The day chip goes where the day changes among the rows actually drawn.
   let lastDay = "";
@@ -358,6 +362,8 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
               <div
                 className="flex flex-col gap-2"
                 data-ada-enter={entering.get(key)}
+                data-ada-row=""
+                data-row-key={key}
                 data-ada-pending={message.client_key && !message.failed ? "" : undefined}
                 key={key}
               >
@@ -372,6 +378,7 @@ export function MessageList({ centered = false }: { centered?: boolean }) {
                   askedAt={askedAt[index]}
                   finishedCalls={finishedCalls}
                   message={message}
+                  reveal={entering.get(key) === "assistant"}
                   settled={settled[index]}
                   unanswered={index === unanswered}
                 />

@@ -50,7 +50,35 @@ export const MOTION_CSS = `
 [data-ada-item]:nth-child(2) { --ada-j: 1; } [data-ada-item]:nth-child(3) { --ada-j: 2; } [data-ada-item]:nth-child(4) { --ada-j: 3; }
 [data-ada-item]:nth-child(5) { --ada-j: 4; } [data-ada-item]:nth-child(6) { --ada-j: 5; } [data-ada-item]:nth-child(n+7) { --ada-j: 6; }
 [data-slot="assistant-composer"][data-busy] button[aria-label="Send message"] { opacity: .45; pointer-events: none; transition: opacity .2s ease; }
+[data-ada-flying] [data-slot="chat-message-bubble"] { opacity: 0 !important; transition: none !important; }
+@keyframes ada-word { from { opacity: 0; filter: blur(6px) } to { opacity: 1; filter: blur(0) } }
+.ada-w { display: inline-block; animation: ada-word 200ms cubic-bezier(.16,1,.3,1) var(--ada-d, 0ms) both; will-change: opacity, filter; }
+@keyframes ada-note { from { opacity: 0; transform: translateY(3px) } to { opacity: 1; transform: none } }
+.ada-note { animation: ada-note .16s ease-out both; }
+.ada-swap { opacity: 0; transform: scale(.6) rotate(-30deg); transition: opacity .18s ease, transform .22s cubic-bezier(.22,1,.36,1); }
+.ada-swap[data-on] { opacity: 1; transform: none; }
+@keyframes ada-rec { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(2.4); opacity: 0 } }
+.ada-rec { animation: ada-rec 1.4s ease-out infinite; }
+[data-ada-collapse] { transition: grid-template-rows .26s cubic-bezier(.22,1,.36,1), opacity .2s ease; }
+[data-ada-collapse="closed"] { opacity: 0; }
+[data-ada-collapse="open"] { opacity: 1; }
+[data-slot="assistant-composer"][data-voice] textarea { color: transparent; transition: color .25s ease; }
+[data-slot="assistant-composer"][data-voice="on"] textarea { caret-color: transparent; }
+[data-slot="assistant-voice-caption"] { transition: opacity .25s ease; }
+[data-slot="assistant-voice-caption"][data-leaving] { opacity: 0; }
+[data-slot="assistant-composer"] button[aria-label="Send message"] { transition: opacity .2s ease, transform .2s cubic-bezier(.22,1,.36,1), background-color .15s ease; }
+[data-slot="assistant-composer"] button[aria-label="Send message"]:not(:disabled):active { transform: scale(.92); }
+[data-slot="assistant-composer"] .ada-mic { transition: background-color .15s ease; }
+[data-slot="assistant-composer"] .ada-mic[data-listening] { background-color: color-mix(in srgb, var(--color-red-500, #ef4444) 12%, transparent); }
+/* A message's Copy and time: quiet until the bubble is hovered or focused; always there where there is no hover. */
+[data-ada-copy] { opacity: 0; transition: opacity .15s ease; }
+[data-ada-copy]:focus-within, [data-ada-copy][data-copied] { opacity: 1; }
+[data-slot="assistant-meta"] time { opacity: .75; }
+[data-ada-row]:hover [data-ada-copy], [data-ada-row]:focus-within [data-ada-copy] { opacity: 1; }
+@media (hover: none) { [data-ada-copy] { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
+  .ada-w, .ada-note, .ada-rec { animation: none !important; }
+  .ada-swap, [data-ada-collapse], [data-slot="assistant-voice-caption"] { transition: none !important; }
   [data-ada-enter], [data-ada-chip], [data-ada-pop], [data-ada-latest], [data-slot="assistant-meta"],
   [data-ada-enter] [data-ada-card], [data-ada-enter] [data-ada-card] > *, [data-ada-enter] [data-ada-item] { animation: none !important; }
   .ada-shimmer { animation: none !important; color: var(--muted-foreground); background: none; }

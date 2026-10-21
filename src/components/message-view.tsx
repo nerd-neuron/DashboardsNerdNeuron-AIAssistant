@@ -8,7 +8,9 @@ import { CaptureChip } from "./capture-chip";
 import { SparklesIcon } from "lucide-react";
 
 import { useAssistant } from "../context";
-import { messageClock, replyDuration } from "../message-time";
+import { messageClock, messageFull, replyDuration } from "../message-time";
+import { AnimatedMarkdown } from "./animated-markdown";
+import { CopyButton } from "./copy-button";
 import { isSystemEvent, isSystemLine } from "../state/messages";
 import type {
   AssistantMessage,
@@ -66,7 +68,7 @@ function systemTitle(content: string): string | null {
 function Meta({ side, children }: { side: "user" | "assistant"; children: React.ReactNode }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap px-1 text-[11px] text-muted-foreground tabular-nums ${side === "user" ? "justify-end" : ""}`}
+      className={`flex min-h-5 flex-wrap items-center gap-x-1.5 gap-y-0.5 whitespace-nowrap px-1 text-[11px] text-muted-foreground tabular-nums ${side === "user" ? "justify-end" : ""}`}
       data-slot="assistant-meta"
     >
       {children}
@@ -80,8 +82,11 @@ export function MessageView({
   unanswered = false,
   askedAt,
   finishedCalls,
+  reveal = false,
 }: {
   message: AssistantMessage;
+  /** The message just arrived (not history): its words ease in. */
+  reveal?: boolean;
   /** Something the person said came after this message (its cards are answered). */
   settled: boolean;
   /** The person's last message, and nothing answered it: offer to ask again. */
@@ -225,7 +230,16 @@ export function MessageView({
         </ChatMessageBubble>
         {!message.failed && !unanswered ? (
           <Meta side="user">
-            {message.client_key ? <span>Sending…</span> : <time dateTime={message.created_at}>{messageClock(message.created_at)}</time>}
+            {message.client_key ? (
+              <span>Sending…</span>
+            ) : (
+              <>
+                {message.content ? <CopyButton text={message.content} /> : null}
+                <time dateTime={message.created_at} title={messageFull(message.created_at)}>
+                  {messageClock(message.created_at)}
+                </time>
+              </>
+            )}
           </Meta>
         ) : null}
         {message.failed ? (
@@ -259,6 +273,7 @@ export function MessageView({
         blocks={message.blocks?.length ? blocks : null}
         finishedCalls={finishedCalls}
         message={message}
+        reveal={reveal}
       />
     );
   }
@@ -277,11 +292,14 @@ function AssistantLine({
   askedAt,
   finishedCalls,
   blocks,
+  reveal = false,
 }: {
   message: AssistantMessage;
   askedAt?: string;
   finishedCalls?: Set<string>;
   blocks: React.ReactNode;
+  /** The message just arrived: its words ease in. History never does. */
+  reveal?: boolean;
 }) {
   const { config } = useAssistant();
   const [open, setOpen] = useState(false);
@@ -302,11 +320,14 @@ function AssistantLine({
           <ChatMessageBubble className="min-w-0 max-w-full bg-card ring-1 ring-border" from="assistant">
             {/* A table wider than the bubble scrolls inside it: on a phone its last column was cut to "Re / $1". */}
             <div className="min-w-0 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap" data-slot="assistant-markdown">
-              <Markdown>{message.content}</Markdown>
+              {reveal ? <AnimatedMarkdown>{message.content}</AnimatedMarkdown> : <Markdown>{message.content}</Markdown>}
             </div>
           </ChatMessageBubble>
           <Meta side="assistant">
-            <time dateTime={message.created_at}>{messageClock(message.created_at)}</time>
+            <time dateTime={message.created_at} title={messageFull(message.created_at)}>
+              {messageClock(message.created_at)}
+            </time>
+            <CopyButton text={message.content} />
             {took ? (
               <>
                 <span aria-hidden>·</span>

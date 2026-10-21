@@ -9,6 +9,18 @@ export function messageClock(iso: string | null | undefined): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+/** The whole date and time in the reader's locale, for a bubble's tooltip. */
+export function messageFull(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleString(undefined, { dateStyle: "full", timeStyle: "medium" });
+  } catch {
+    return date.toLocaleString();
+  }
+}
+
 /** How long an answer took, from the question it answered: "8.4 s", "1 m 12 s" — or "" when it can't say. */
 export function replyDuration(askedIso: string | null | undefined, answeredIso: string | null | undefined): string {
   if (!askedIso || !answeredIso) return "";
