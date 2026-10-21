@@ -61,6 +61,19 @@ export interface AssistantController {
 }
 
 const BLOCKS_THAT_CHANGE_DATA = new Set(["tasks_changed", "plan_changed"]);
+
+/** How often the open text card's conversation is read again — cheap, and only while that card is the newest line. */
+export const TEXT_CARD_POLL_MS = 4000;
+
+/** The newest message is Ada's text card ("I replied YES"), still waiting for a reply that comes by phone. */
+export function hasOpenTextCard(messages: AssistantMessage[]): boolean {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== "assistant") return false;
+  return (last.blocks ?? []).some((block) => {
+    const shape = block as { type?: string; replies?: { primary?: { label?: string } | null } | null };
+    return shape.type === "sms" && Boolean(shape.replies?.primary?.label);
+  });
+}
 /** The most captures that wait in the composer at once (the backend keeps as many with a message). */
 export const MAX_CAPTURES = 4;
 
@@ -280,6 +293,37 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
       realtime?.close();
     };
   }, [api, bootNonce, loadConversation, markBusy, noticeChanges, onStream, refreshApprovals, refreshTasks]);
+
+  // A text card is open ("I replied YES"): the person answers on their phone, and the server writes what follows
+  // outside any turn. The socket carries it, but a socket that never opened or silently dropped leaves the card
+  // live until a press (owner, 2026-10-22). So while that card is the newest thing, the conversation is read again
+  // every few seconds — merged, never replacing — paused on a hidden tab, and over the moment the card is gone.
+  const waitingForText = useMemo(() => hasOpenTextCard(state.messages), [state.messages]);
+  useEffect(() => {
+    if (!waitingForText || !ready) return;
+    let stopped = false;
+    const tick = async () => {
+      if (stopped || busyRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      try {
+        const payload = await api.conversation(undefined, 12);
+        // An edit that emptied a card's blocks arrives without the key: said as none, as the socket's edit is.
+        if (!stopped && !busyRef.current) {
+          dispatch({ type: "upsert", messages: (payload.messages ?? []).map((message) => ({ blocks: [], ...message })) });
+        }
+      } catch {
+        // The next tick, or the socket, catches up.
+      }
+    };
+    const timer = setInterval(() => void tick(), TEXT_CARD_POLL_MS);
+    const onVisible = () => void tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [api, ready, waitingForText]);
 
   /** After a cut stream: the conversation as the server has it. When it kept the message, a turn the cut killed is
    *  finished (`resumable`) and a turn still running answers through the realtime channel — either way the message

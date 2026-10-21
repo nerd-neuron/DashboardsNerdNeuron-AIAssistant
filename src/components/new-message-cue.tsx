@@ -1,0 +1,72 @@
+"use client";
+
+import { BellDotIcon } from "lucide-react";
+import { type RefObject, useEffect } from "react";
+
+/**
+ * A message the person has not yet noticed. The host names it (`messageId`, the message's `render_key ?? id`) and is
+ * told when it was noticed (`onSeen`) — the library keeps no memory of its own, so "seen" survives a refresh exactly as
+ * long as the host keeps it.
+ */
+export interface NewMessageCue {
+  /** The message to draw attention to, or null when there is nothing to notice. */
+  messageId: string | null;
+  /** The person noticed it: they moved over, focused, scrolled, touched or pressed anywhere in the pane. */
+  onSeen: (messageId: string) => void;
+  /**
+   * How long the cue must have been on screen before an interaction counts (ms). A pointer already resting on the pane
+   * when the message lands is not "noticing" it. Default 700.
+   */
+  minVisibleMs?: number;
+}
+
+const EVENTS = ["pointermove", "pointerdown", "focusin", "wheel", "touchstart", "keydown", "click"] as const;
+export const DEFAULT_MIN_VISIBLE_MS = 700;
+
+/**
+ * Clears the cue on any interaction inside the pane — including its empty areas — once the cue has been visible for
+ * `minVisibleMs`. Listens on the pane's root (capture), plus `scroll` which does not bubble.
+ */
+export function useNewMessageCueClearing(root: RefObject<HTMLElement | null>, cue: NewMessageCue | undefined): void {
+  const messageId = cue?.messageId ?? null;
+  const onSeen = cue?.onSeen;
+  const minVisible = cue?.minVisibleMs ?? DEFAULT_MIN_VISIBLE_MS;
+  useEffect(() => {
+    const node = root.current;
+    if (!node || !messageId || !onSeen) return;
+    const shownAt = Date.now();
+    let done = false;
+    const seen = () => {
+      if (done || Date.now() - shownAt < minVisible) return;
+      done = true;
+      onSeen(messageId);
+    };
+    for (const name of EVENTS) node.addEventListener(name, seen, { capture: true, passive: true });
+    node.addEventListener("scroll", seen, { capture: true, passive: true });
+    return () => {
+      for (const name of EVENTS) node.removeEventListener(name, seen, { capture: true });
+      node.removeEventListener("scroll", seen, { capture: true });
+    };
+  }, [root, messageId, onSeen, minVisible]);
+}
+
+/** The pill over the pane: a gentle pulse and "New message"; pressing it brings the message into view. */
+export function NewMessageBadge({ onPress }: { onPress: () => void }) {
+  return (
+    <button
+      aria-label="New message from the assistant"
+      className="absolute top-3 right-3 z-30 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-popover px-2.5 py-1 font-medium text-foreground text-xs shadow-md"
+      data-ada-enter="quiet"
+      data-slot="assistant-new-message"
+      onClick={onPress}
+      type="button"
+    >
+      <span className="relative flex size-2" aria-hidden>
+        <span className="ada-cue-ping absolute inline-flex size-full rounded-full bg-primary opacity-60" />
+        <span className="relative inline-flex size-2 rounded-full bg-primary" />
+      </span>
+      <BellDotIcon aria-hidden className="size-3.5" />
+      New message
+    </button>
+  );
+}

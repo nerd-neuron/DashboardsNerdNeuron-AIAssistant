@@ -30,6 +30,7 @@ export { RegionCapture } from "./components/region-capture";
 export { captureLabel, readRegion, shareInside, textInside } from "./capture/read-region";
 export { thumbnailOf } from "./capture/thumbnail";
 export { MessageList } from "./components/message-list";
+export { type NewMessageCue } from "./components/new-message-cue";
 export { humanToolName, MessageView } from "./components/message-view";
 export { AssistantMobileSwitch, type AssistantMobileSwitchProps } from "./components/mobile-switch";
 export { AssistantOpeningView } from "./components/opening";

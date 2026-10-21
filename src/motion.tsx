@@ -81,7 +81,14 @@ export const MOTION_CSS = `
 [data-slot="assistant-meta"] time { opacity: .75; }
 [data-ada-row]:hover [data-ada-copy], [data-ada-row]:focus-within [data-ada-copy] { opacity: 1; }
 @media (hover: none) { [data-ada-copy] { opacity: 1; } }
+/* A message the person has not noticed yet: a soft ring on its bubble and a pulsing dot on the pane's pill. */
+@keyframes ada-cue-ring { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent) } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent) } }
+@keyframes ada-cue-ping { 0% { transform: scale(1); opacity: .6 } 80%, 100% { transform: scale(2.6); opacity: 0 } }
+[data-ada-new] [data-slot="chat-message-bubble"] { animation: ada-cue-ring 1.8s ease-in-out infinite; }
+.ada-cue-ping { animation: ada-cue-ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
 @media (prefers-reduced-motion: reduce) {
+  [data-ada-new] [data-slot="chat-message-bubble"], .ada-cue-ping { animation: none !important; }
+  [data-ada-new] [data-slot="chat-message-bubble"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
   .ada-w, .ada-note, .ada-rec { animation: none !important; }
   [data-slot="assistant-working"] [data-hint], [data-slot="assistant-working"] [data-sweep] { animation: none !important; }
   [data-slot="assistant-working"] [data-sweep] { width: 100%; opacity: .5; }
@@ -143,6 +150,21 @@ export function useSmoothText(target: string): string {
 }
 
 /**
+ * Where a newly arrived group of lines should rest. Pure, so the rule is testable without a browser.
+ *
+ * `groupHeight` is the height of everything that arrived since the person last spoke (her line and its cards);
+ * `visible` is the part of the list neither the portrait nor the composer covers. A group that fits stays glued to
+ * the bottom, as a chat does; one that does not is shown from its first line, and the person scrolls down themselves.
+ */
+export function placeNewGroup(groupHeight: number, visible: number): "bottom" | "top" {
+  return groupHeight <= visible + 1 ? "bottom" : "top";
+}
+
+function isFromPerson(node: Element) {
+  return node.getAttribute("data-ada-role") === "user";
+}
+
+/**
  * Keep a chat glued to its newest line while the person is there.
  *
  * `scroller` is the scrolling element, `content` what grows inside it. While the view is at
@@ -153,8 +175,14 @@ export function useSmoothText(target: string): string {
  */
 export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, content: React.RefObject<HTMLElement | null>) {
   const pinned = useRef(true);
+  // The first line of the group being read from its top, once it was too tall to fit; null while following the end.
+  const anchored = useRef<Element | null>(null);
+  // The first line of what arrived since the person last spoke, and every child already seen.
+  const groupStart = useRef<Element | null>(null);
+  const seen = useRef(new WeakSet<Element>());
   // Where our own last jump left the list: a scroll that moves up from here is the person's.
   const lastTop = useRef(0);
+  const lastHeight = useRef(0);
   const [behind, setBehind] = useState(false);
 
   const toBottom = useCallback(
@@ -162,6 +190,8 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const element = scroller.current;
       if (!element) return;
       pinned.current = true;
+      anchored.current = null;
+      groupStart.current = null;
       setBehind(false);
       element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
       lastTop.current = element.scrollTop;
@@ -176,16 +206,27 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
     // reply has already grown the list, and measured then it looked like the person had scrolled away: the
     // reply landed under "Latest" (production, 2026-10-14, on a phone, after every card answered).
     lastTop.current = element.scrollTop;
+    lastHeight.current = element.scrollHeight;
     const onScroll = () => {
       const top = element.scrollTop;
+      // The event of our own jump to a message's top: the person has not moved, so it changes nothing — even when
+      // the message was only a little taller than the room and its top still leaves the end within reach.
+      if (anchored.current && Math.abs(top - lastTop.current) < 1) return;
       const distance = element.scrollHeight - top - element.clientHeight;
       if (distance < 64) {
         pinned.current = true;
+        // Read to the end: from here the newest words are followed again, and the group is no longer one to anchor.
+        if (anchored.current) groupStart.current = null;
+        anchored.current = null;
         setBehind(false);
-      } else if (top < lastTop.current - 1) {
+      } else if (top < lastTop.current - 1 && element.scrollHeight >= lastHeight.current) {
+        // (A list that got shorter under a still scroll position is the browser clamping it, not the person.)
         pinned.current = false;
+        anchored.current = null;
+        groupStart.current = null;
       }
       lastTop.current = top;
+      lastHeight.current = element.scrollHeight;
     };
     element.addEventListener("scroll", onScroll, { passive: true });
     return () => element.removeEventListener("scroll", onScroll);
@@ -197,6 +238,40 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
     if (!element || !inner || typeof ResizeObserver === "undefined") return;
     let last = inner.offsetHeight;
     let view = element.clientHeight;
+    for (const child of Array.from(inner.children)) seen.current.add(child);
+    // True when it placed the view itself. Only what arrived at the END is new; history loaded above is not.
+    const reveal = () => {
+      const children = Array.from(inner.children);
+      let lastSeen = -1;
+      children.forEach((child, i) => {
+        if (seen.current.has(child)) lastSeen = i;
+      });
+      const fresh = children.slice(lastSeen + 1);
+      for (const child of children) seen.current.add(child);
+      if (!fresh.length && anchored.current) return true; // the anchored group grew: leave the view alone
+      const fromPerson = fresh.find(isFromPerson);
+      const open = groupStart.current;
+      // Her reply starts a group of its own; the person's line before it is not part of what she is read from.
+      if (fromPerson || !open || !inner.contains(open)) groupStart.current = fromPerson ?? fresh[0] ?? null;
+      // What is read from its top is her reply, never the person's own line above it.
+      while (groupStart.current && isFromPerson(groupStart.current) && groupStart.current.nextElementSibling) {
+        groupStart.current = groupStart.current.nextElementSibling;
+      }
+      if (!groupStart.current) return false;
+      const style = getComputedStyle(inner);
+      const above = parseFloat(style.paddingTop) || 0;
+      const below = parseFloat(style.paddingBottom) || 0;
+      const start = groupStart.current.getBoundingClientRect().top - inner.getBoundingClientRect().top;
+      const groupHeight = inner.offsetHeight - below - start;
+      if (placeNewGroup(groupHeight, element.clientHeight - above - below) === "bottom") {
+        anchored.current = null;
+        return false;
+      }
+      anchored.current = groupStart.current;
+      element.scrollTop = Math.max(0, start - above);
+      lastTop.current = element.scrollTop;
+      return true;
+    };
     const observer = new ResizeObserver(() => {
       const height = inner.offsetHeight;
       const grew = height > last;
@@ -206,8 +281,13 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       const shrank = element.clientHeight < view;
       last = height;
       view = element.clientHeight;
-      if (!grew && !shrank) return;
+      // Her streamed text swapped for the finished message is a new element at about the same height.
+      const swapped = anchored.current !== null && !inner.contains(anchored.current);
+      if (!grew && !shrank && !swapped) return;
+      if (!pinned.current) for (const child of Array.from(inner.children)) seen.current.add(child);
       if (pinned.current) {
+        // A tall group is read from its top and left alone while it grows; anything else follows the end.
+        if (reveal()) return;
         element.scrollTop = element.scrollHeight;
         lastTop.current = element.scrollTop;
       } else if (grew) setBehind(true);
