@@ -339,7 +339,6 @@ function AssistantLine({
             <time dateTime={message.created_at} title={messageFull(message.created_at)}>
               {messageClock(message.created_at)}
             </time>
-            <CopyButton text={message.content} />
             {took ? (
               <>
                 <span aria-hidden>·</span>
@@ -352,6 +351,7 @@ function AssistantLine({
                 <ToolActivityPill controls={listId} items={items} onToggle={() => setOpen((value) => !value)} open={open} />
               </>
             ) : null}
+            <CopyButton text={message.content} />
           </Meta>
         </ChatMessage>
       ) : null}
