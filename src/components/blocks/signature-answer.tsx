@@ -200,14 +200,6 @@ export function SignatureAnswer({ question, spec, answer, answeredAt, deferred, 
             {ghostRest ? <span className="sig-ghost">{ghostRest}</span> : null}
             {shown === "" && !ghostRest ? <span className="sig-ghost">{spec.expected_name}</span> : null}
           </div>
-          <div aria-hidden className="sig-band">
-            <div className="sig-text">
-              <Ink animate={false} text={shown} />
-            </div>
-            {[18, 38, 55, 72, 30, 62].map((y, index) => (
-              <i className="sig-spark" key={y} style={{ "--y": `${y}%`, "--k": index } as CSSProperties} />
-            ))}
-          </div>
           {state === "verified" || state === "signing" || state === "signed" ? (
             <svg aria-hidden className="sig-check" fill="none" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.6" transform="rotate(-90 12 12)" />
@@ -236,6 +228,20 @@ export function SignatureAnswer({ question, spec, answer, answeredAt, deferred, 
             />
           )}
         </div>
+        {state === "scanning" ? (
+          <div aria-hidden className="sig-band">
+            <div className="sig-counter">
+              <div className="sig-stage">
+                <div className="sig-text">
+                  <Ink animate={false} text={shown} />
+                </div>
+              </div>
+            </div>
+            {[18, 38, 55, 72, 30, 62].map((y, index) => (
+              <i className="sig-spark" key={y} style={{ "--y": `${y}%`, "--k": index } as CSSProperties} />
+            ))}
+          </div>
+        ) : null}
       </div>
       <div className="flex min-h-5 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
         <span className="font-medium text-[11px] text-muted-foreground uppercase tracking-widest">
