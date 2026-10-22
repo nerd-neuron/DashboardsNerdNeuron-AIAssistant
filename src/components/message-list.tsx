@@ -306,7 +306,7 @@ export function MessageList({ centered = false, highlight = null }: { centered?:
   useLayoutEffect(() => {
     if (!ready || opened.current) return;
     opened.current = true;
-    toBottom();
+    toBottom(false, true);
   }, [ready, toBottom]);
 
   // The person's own message always brings them back to the bottom, wherever they had scrolled.

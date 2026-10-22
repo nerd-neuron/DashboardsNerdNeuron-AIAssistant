@@ -186,9 +186,13 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
   const [behind, setBehind] = useState(false);
 
   const toBottom = useCallback(
-    (smooth = false) => {
+    (smooth = false, opening = false) => {
       const element = scroller.current;
       if (!element) return;
+      // Opening on a loaded history: all of it is already read, none of it is a new group. Left unseen, the first
+      // growth after it took the whole history for what had just arrived and rested the view on its FIRST line,
+      // not the newest (production QA, 2026-10-23, the docked chat on a desktop and on a phone).
+      if (opening) for (const child of Array.from(content.current?.children ?? [])) seen.current.add(child);
       pinned.current = true;
       anchored.current = null;
       groupStart.current = null;
@@ -196,7 +200,7 @@ export function useStickToBottom(scroller: React.RefObject<HTMLElement | null>, 
       element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
       lastTop.current = element.scrollTop;
     },
-    [scroller],
+    [scroller, content],
   );
 
   useLayoutEffect(() => {
