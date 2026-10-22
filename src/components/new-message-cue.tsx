@@ -1,7 +1,7 @@
 "use client";
 
 import { BellDotIcon } from "lucide-react";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 /**
  * A message the person has not yet noticed. The host names it (`messageId`, the message's `render_key ?? id`) and is
@@ -48,6 +48,43 @@ export function useNewMessageCueClearing(root: RefObject<HTMLElement | null>, cu
       node.removeEventListener("scroll", seen, { capture: true });
     };
   }, [root, messageId, onSeen, minVisible]);
+}
+
+/**
+ * Whether the cued message is already in view. The pill says "there is something you have not seen" — so with the
+ * message on screen (a chat resting at the bottom, where the newest message is) it says nothing true and is hidden;
+ * it shows only while the message is out of sight. Unknown (no IntersectionObserver, message not drawn yet) counts as
+ * out of sight, so the pill is never lost to an environment that cannot measure.
+ */
+export function useCuedMessageInView(root: RefObject<HTMLElement | null>, messageId: string | null): boolean {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    setInView(false);
+    const node = root.current;
+    if (!node || !messageId || typeof IntersectionObserver === "undefined") return;
+    let io: IntersectionObserver | null = null;
+    let watched: Element | null = null;
+    const attach = () => {
+      const el = node.querySelector("[data-ada-new]");
+      if (el === watched) return;
+      io?.disconnect();
+      watched = el;
+      if (!el) return setInView(false);
+      io = new IntersectionObserver((entries) => {
+        const last = entries[entries.length - 1];
+        if (last) setInView(last.isIntersecting && last.intersectionRatio >= 0.5);
+      }, { threshold: [0, 0.5, 1] });
+      io.observe(el);
+    };
+    attach();
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(attach);
+    mo?.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-ada-new"] });
+    return () => {
+      mo?.disconnect();
+      io?.disconnect();
+    };
+  }, [root, messageId]);
+  return inView;
 }
 
 /** The pill over the pane: a gentle pulse and "New message"; pressing it brings the message into view. */
