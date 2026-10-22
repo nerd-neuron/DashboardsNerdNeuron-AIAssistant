@@ -130,9 +130,20 @@ export function PersonLine({ person, size = "md" }: { person: CardPerson; size?:
     <div className="flex items-center gap-3" data-slot="assistant-card-person">
       <Avatar alt={person.name} initials={initialsOf(person.name)} size={size} src={person.avatar_url ?? undefined} />
       <div className="min-w-0">
-        <p className={`truncate font-semibold text-foreground ${size === "lg" ? "text-base" : "text-sm"}`}>{person.name}</p>
-        {subtitle ? <p className="truncate text-foreground/80 text-sm">{subtitle}</p> : null}
-        {person.detail ? <p className="truncate text-muted-foreground text-xs">{person.detail}</p> : null}
+        <p className={`truncate font-semibold text-foreground ${size === "lg" ? "text-base" : "text-sm"}`} title={person.name}>
+          {person.name}
+        </p>
+        {/* The title and the reason are the point of the row: two lines each, the whole text on hover (QA 2026-10-23). */}
+        {subtitle ? (
+          <p className="line-clamp-2 break-words text-foreground/80 text-sm leading-snug" title={subtitle}>
+            {subtitle}
+          </p>
+        ) : null}
+        {person.detail ? (
+          <p className="line-clamp-2 break-words text-muted-foreground text-xs leading-snug" title={person.detail}>
+            {person.detail}
+          </p>
+        ) : null}
       </div>
     </div>
   );
