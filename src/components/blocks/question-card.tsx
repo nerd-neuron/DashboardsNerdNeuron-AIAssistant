@@ -14,12 +14,13 @@ import {
   type QuestionOption,
   type QuestionsBlock,
 } from "../../types";
+import { SignatureAnswer } from "./signature-answer";
 import { TypedAnswer, typedReady } from "./typed-answer";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
   /** Send the answers; the text is what the person's bubble says. */
-  onAnswer: (answers: QuestionAnswers, text: string) => void;
+  onAnswer: (answers: QuestionAnswers, text: string) => Promise<boolean | void> | void;
   disabled?: boolean;
 }
 
@@ -110,6 +111,26 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     }
   };
 
+  // The signing line signs by itself once the name is whole: one answer, and its outcome — `false` when the message did
+  // not go through, so the line can unlock and offer to try again (everything else is spent with the card).
+  const sign = async (id: string, name: string): Promise<boolean> => {
+    if (sent || disabled) return false;
+    setSent(true);
+    const answers: QuestionAnswers = { [id]: { selected: [], other: name } };
+    const ok = await onAnswer(answers, answerText(block.questions, answers));
+    if (ok === false) {
+      setSent(false);
+      return false;
+    }
+    if (hasKeyboard()) {
+      assistant?.focusComposer();
+    } else {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && card.current?.contains(focused)) focused.blur();
+    }
+    return true;
+  };
+
   const toggle = (question: AssistantQuestion, label: string) => {
     if (answered || sent) return;
     const current = picked[question.id] ?? [];
@@ -153,6 +174,22 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
           const rows = describes(question);
           // Nothing to tap: the answer is typed, into a field with Send — not an empty card with a small "Add".
           const input = question.input ?? (question.options.length === 0 ? "text" : undefined);
+          if (input === "signature" && question.signature) {
+            return (
+              <div className="flex min-w-0 flex-col gap-2" key={question.id}>
+                <SignatureAnswer
+                  answer={chosen ? chosen.other || null : null}
+                  answeredAt={block.answered_at}
+                  deferred={Boolean(chosen) && !chosen?.other}
+                  disabled={Boolean(disabled)}
+                  onLater={(label) => submit({ [question.id]: { selected: [label] } })}
+                  onSign={(name) => sign(question.id, name)}
+                  question={question}
+                  spec={question.signature}
+                />
+              </div>
+            );
+          }
           if (input) {
             return (
               <fieldset className="flex min-w-0 flex-col gap-2" key={question.id}>

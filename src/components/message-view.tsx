@@ -185,7 +185,7 @@ export function MessageView({
             disabled={assistant.busy}
             key={key}
             onAnswer={(answers, text) =>
-              void assistant.answer(message, (block as QuestionsBlock).request_id, answers, text)
+              assistant.answer(message, (block as QuestionsBlock).request_id, answers, text)
             }
           />
         );

@@ -44,7 +44,7 @@ function pane(replace?: React.ReactNode) {
 
 describe("the thinking bubble", () => {
   it("does not come back under her answer while the turn is only closing", async () => {
-    let send: ((text: string) => Promise<void>) | null = null;
+    let send: ((text: string) => Promise<boolean | void>) | null = null;
     function Grab() {
       send = useAssistant().send;
       return null;
