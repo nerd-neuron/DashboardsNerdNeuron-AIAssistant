@@ -12,7 +12,7 @@ import { AssistantHeader } from "./assistant-header";
 import { CHROME_REACH, ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
-import { type NewMessageCue, NewMessageBadge, useNewMessageCueClearing } from "./new-message-cue";
+import { type NewMessageCue, NewMessageBadge, useCuedMessageInView, useNewMessageCueClearing } from "./new-message-cue";
 import { AssistantTasksPanel } from "./tasks-panel";
 
 export interface AssistantPaneProps {
@@ -106,6 +106,7 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
   const root = useRef<HTMLDivElement>(null);
   useNewMessageCueClearing(root, newMessageCue);
   const cued = newMessageCue?.messageId ?? null;
+  const cueInView = useCuedMessageInView(root, cued);
   const showCue = () => {
     const node = root.current?.querySelector<HTMLElement>("[data-ada-new]");
     node?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -123,7 +124,7 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
       style={chrome.style}
     >
       <AssistantMotionStyles />
-      {cued ? <NewMessageBadge onPress={showCue} /> : null}
+      {cued && !cueInView ? <NewMessageBadge onPress={showCue} /> : null}
       {replaced ? (
         <div
           className="absolute inset-0 flex min-h-0 flex-col"
