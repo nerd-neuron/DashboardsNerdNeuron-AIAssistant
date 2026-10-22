@@ -385,6 +385,17 @@ export interface FocusSwitchTarget {
   confirmationRequestId?: string;
 }
 
+/** What a host's own card is told about the message it sits in. */
+export interface BlockContext {
+  messageId: string;
+  /** The assistant is mid-turn: the card should not send. */
+  disabled: boolean;
+  /** Something the person said came after this message: its card is answered. */
+  settled: boolean;
+  /** The person's message, as if typed. */
+  send: (text: string) => Promise<void>;
+}
+
 export interface AssistantConfig {
   clientId: string;
   apiBaseUrl: string;
@@ -429,6 +440,11 @@ export interface AssistantConfig {
   dictation?: boolean;
   /** Offer attachments (default true). */
   attachments?: boolean;
+  /**
+   * Draw a card the library does not know (a block whose `type` is the host's own, such as a sponsor's lists card).
+   * Return nothing to draw nothing. `send` is the person speaking: a tap on the card's button is their message.
+   */
+  renderBlock?: (block: AssistantBlock, context: BlockContext) => ReactNode | null | undefined;
   /**
    * Pointing at the page: a right-click drag over `capture.root` draws a box, and on release what is inside
    * joins the composer, unsent — several may wait there. A left click while dragging cancels.

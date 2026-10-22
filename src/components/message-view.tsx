@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { ChatMessage, ChatMessageBubble, Markdown } from "@momentumworld/ui-react";
 import { CaptureChip } from "./capture-chip";
@@ -222,8 +222,15 @@ export function MessageView({
             settled={settled}
           />
         );
-      default:
-        return null;
+      default: {
+        const own = config.renderBlock?.(block, {
+          messageId: message.id,
+          disabled: assistant.busy,
+          settled,
+          send: (text) => assistant.send(text),
+        });
+        return own ? <Fragment key={key}>{own}</Fragment> : null;
+      }
     }
   });
 
