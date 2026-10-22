@@ -76,7 +76,7 @@ describe("the controller", () => {
     await waitFor(() => expect(api.resume).toHaveBeenCalled());
     await waitFor(() => expect(result.current.busy).toBe(false));
     const staleSend = result.current.send;
-    let first: Promise<void> = Promise.resolve();
+    let first: Promise<boolean | void> = Promise.resolve();
     act(() => {
       first = staleSend("Open B and tell me who is coming");
     });

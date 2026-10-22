@@ -17,6 +17,8 @@ const FIELDS: Record<
   text: { type: "text", inputMode: "text", autoComplete: "off", placeholder: "Your answer…" },
   number: { type: "text", inputMode: "decimal", autoComplete: "off", placeholder: "12" },
   url: { type: "url", inputMode: "url", autoComplete: "url", placeholder: "linkedin.com/in/you" },
+  // Drawn as the signing line when the question carries its `signature`; this is the plain field a card without it gets.
+  signature: { type: "text", inputMode: "text", autoComplete: "name", placeholder: "Your full name" },
 };
 
 /** Enough to send: a phone has seven digits, a code four; anything else, a word. The backend checks the rest. */

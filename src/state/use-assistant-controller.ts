@@ -41,8 +41,9 @@ export interface AssistantController {
   draft: string;
   setDraft: (text: string) => void;
   focusSignal: number;
-  send: (text: string, extras?: Omit<SendExtras, "idempotencyKey">) => Promise<void>;
-  answer: (message: AssistantMessage, requestId: string, answers: QuestionAnswers, text: string) => Promise<void>;
+  /** Resolves `false` when the message did not go through (refused, or the connection never delivered it). */
+  send: (text: string, extras?: Omit<SendExtras, "idempotencyKey">) => Promise<boolean | void>;
+  answer: (message: AssistantMessage, requestId: string, answers: QuestionAnswers, text: string) => Promise<boolean | void>;
   resolveApproval: (callId: string, approve: boolean) => Promise<void>;
   loadOlder: () => Promise<void>;
   refreshTasks: () => Promise<void>;
@@ -346,7 +347,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   const send = useCallback<AssistantController["send"]>(
     async (text, extras = {}) => {
       const content = text.trim();
-      if ((!content && !extras.files?.length) || busyRef.current) return;
+      if ((!content && !extras.files?.length) || busyRef.current) return false;
       markBusy(true);
       setError(null);
       const clientKey = newKey();
@@ -364,15 +365,17 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
       });
       try {
         await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey));
+        return true;
       } catch (caught) {
         // The connection dropped mid-answer (no refusal from the server): the message was very likely kept. Ask the
         // conversation before saying it "did not go through" — it had, and the answer came on the next turn
         // (production, 2026-10-14).
-        if (!(caught instanceof AssistantApiError) && (await recoverCutTurn(clientKey))) return;
+        if (!(caught instanceof AssistantApiError) && (await recoverCutTurn(clientKey))) return true;
         dispatch({ type: "failed", clientKey });
         setError(caught instanceof AssistantApiError ? caught.message : "The message did not go through.");
         // Refused because a write waits for a yes the page never drew: draw it now.
         void refreshApprovals();
+        return false;
       } finally {
         dispatch({ type: "stream_end" });
         markBusy(false);

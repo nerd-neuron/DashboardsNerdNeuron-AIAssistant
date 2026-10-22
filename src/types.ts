@@ -70,7 +70,26 @@ export interface QuestionOption {
 }
 
 /** A question whose answer is typed, and what kind: it decides the keyboard, autofill and what is enough to send. */
-export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url";
+export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url" | "signature";
+
+/**
+ * What the signing line needs (`input: "signature"`): the name to match and the words above the field. The card
+ * signs by itself when the typed name is complete — the answer it sends is that name — so `expected_name` is the
+ * account holder's own, which the backend compares against with the same rule (`match: "name"`).
+ */
+export interface SignatureSpec {
+  expected_name: string;
+  first_name?: string;
+  /** What is being signed: "Credit agreement". */
+  document?: string;
+  /** One line under it: "$8,000 buys $8,000 of credit for 12 months". */
+  detail?: string;
+  /** The only rule so far: case, accents, spacing and curly punctuation never matter. */
+  match?: "name";
+  /** The quiet button under the field ("Not now") and what it means ("Sign it later on your Contract tab"). */
+  later_label?: string;
+  later_hint?: string;
+}
 
 export interface AssistantQuestion {
   id: string;
@@ -88,6 +107,8 @@ export interface AssistantQuestion {
    * links under it. Without it, typing is the dashed "+ Add" chip after the options.
    */
   input?: QuestionInput;
+  /** With `input: "signature"`: the signing line's details. Without it that input is drawn as a plain typed field. */
+  signature?: SignatureSpec;
 }
 
 export interface QuestionAnswer {
@@ -393,7 +414,7 @@ export interface BlockContext {
   /** Something the person said came after this message: its card is answered. */
   settled: boolean;
   /** The person's message, as if typed. */
-  send: (text: string) => Promise<void>;
+  send: (text: string) => Promise<boolean | void>;
 }
 
 export interface AssistantConfig {
