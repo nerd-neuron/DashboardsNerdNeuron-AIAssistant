@@ -8,3 +8,4 @@ e2e/out-*/
 
 # Publish tarballs produced by publish.sh / the release workflow
 *.tgz
+node_modules
