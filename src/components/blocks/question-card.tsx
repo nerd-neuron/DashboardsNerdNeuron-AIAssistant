@@ -77,17 +77,35 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const [sent, setSent] = useState(false);
   const single = block.questions.length === 1 && !block.questions[0].multi_select;
 
-  const collect = (overrides?: Record<string, string[]>): QuestionAnswers => {
+  // What is typed in the open "add your own" field and not yet entered with Enter: Continue takes it as a pick, so
+  // it is never silently dropped (production QA, 2026-10-23). Trimmed, no duplicate of an option or an earlier entry,
+  // never past the cap; blank adds nothing. Where nothing can be added (answered, spent, no add-own) it is nothing.
+  const withPending = (): { owns: Record<string, string[]>; others: Record<string, string> } => {
+    const value = tidy(typed);
+    const question = block.questions.find((item) => item.id === adding);
+    if (!value || !question || question.allow_other === false || question.input || question.options.length === 0) return { owns, others };
+    if (question.multi_select) {
+      const list = owns[question.id] ?? [];
+      const taken = [...question.options.map((option) => option.label), ...list].map((label) => label.trim().toLowerCase());
+      if (list.length >= MAX_OWN_ANSWERS || taken.includes(value.toLowerCase())) return { owns, others };
+      return { owns: { ...owns, [question.id]: [...list, value] }, others };
+    }
+    if (others[question.id]) return { owns, others };
+    return { owns, others: { ...others, [question.id]: value } };
+  };
+
+  const collect = (overrides?: Record<string, string[]>, entries = { owns, others }): QuestionAnswers => {
     const source = overrides ?? picked;
     return Object.fromEntries(
       block.questions.map((question) => {
-        const list = question.multi_select && !question.input && question.options.length > 0 ? (owns[question.id] ?? []) : [];
+        const list = question.multi_select && !question.input && question.options.length > 0 ? (entries.owns[question.id] ?? []) : [];
+        const single = entries.others[question.id];
         return [
           question.id,
           {
             selected: source[question.id] ?? [],
             // `other` repeats the list joined, so a backend that predates `others` still reads every word.
-            ...(list.length ? { others: list, other: list.join(", ") } : others[question.id] ? { other: others[question.id] } : {}),
+            ...(list.length ? { others: list, other: list.join(", ") } : single ? { other: single } : {}),
           },
         ];
       }),
@@ -144,13 +162,14 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     if (single) submit(collect(updated));
   };
 
+  const pending = withPending();
   const ready = block.questions.every((question) =>
     (picked[question.id]?.length ?? 0) > 0 ||
     (question.input || question.options.length === 0
       ? typedReady(question.input ?? "text", others[question.id] ?? "")
       : question.multi_select
-        ? (owns[question.id]?.length ?? 0) > 0
-        : Boolean(others[question.id])),
+        ? (pending.owns[question.id]?.length ?? 0) > 0
+        : Boolean(pending.others[question.id])),
   );
 
   const several = block.questions.length > 1;
@@ -364,7 +383,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
       </span>
       {!answered && !sent && !single ? (
         <div className="flex justify-end">
-          <ChatReply disabled={!ready || disabled} onClick={() => submit(collect())} variant="primary">
+          <ChatReply disabled={!ready || disabled} onClick={() => submit(collect(undefined, pending))} variant="primary">
             Continue
           </ChatReply>
         </div>
@@ -420,8 +439,11 @@ function OptionRow({
         {selected ? multiple ? <CheckIcon className="size-3" strokeWidth={3} /> : <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-2 text-balance font-semibold text-foreground text-sm leading-snug">
-          <span id={`${id}-label`}>{option.label}</span>
+        <span className="flex min-w-0 items-center gap-2 text-balance font-semibold text-foreground text-sm leading-snug">
+          {/* An unbroken name (80 letters, a URL) wraps inside the row instead of running out of the card. */}
+          <span className="min-w-0 [overflow-wrap:anywhere]" id={`${id}-label`}>
+            {option.label}
+          </span>
           {option.recommended ? (
             <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider" id={`${id}-recommended`}>
               Recommended
@@ -429,7 +451,7 @@ function OptionRow({
           ) : null}
         </span>
         {option.description ? (
-          <span className="mt-0.5 block text-pretty text-muted-foreground text-xs leading-relaxed" id={`${id}-description`}>
+          <span className="mt-0.5 block min-w-0 text-pretty text-muted-foreground text-xs leading-relaxed [overflow-wrap:anywhere]" id={`${id}-description`}>
             {option.description}
           </span>
         ) : null}
