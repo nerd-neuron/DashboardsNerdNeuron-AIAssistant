@@ -57,6 +57,11 @@ export function HeroCard({ block, onReply, settled, disabled }: HeroCardProps) {
                 ))}
               </ul>
             ) : null}
+            {block.footer ? (
+              <p className="mt-auto text-primary-foreground/60 text-xs" data-slot="assistant-hero-footer">
+                {block.footer}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
