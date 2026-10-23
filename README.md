@@ -97,7 +97,7 @@ scroll through it.
 |---|---|
 | assistant text | a bubble, markdown |
 | tool calls | one pill on the time line ("3 tools"); pressed, the list above the message, repeats grouped (`describeTool` names them) |
-| `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue; two or more questions side by side; an option with a description is a row with a radio or check mark, the recommended one marked |
+| `questions` (`ask_user_question`, or on an assistant line) | options: single choice, multi-select, `+ Add` for the person's own words, Continue; two or more questions side by side; an option with a description is a row with a radio or check mark, the recommended one marked. `input: "text_area"` + `text_area: { examples[2–6], min_rows: 2, max_rows: 3, rotate_ms: 2500, max_chars: 600, submit_label, skip_label \| null, required }` is a multi-line field (2 rows, grows to 3, then scrolls) with the examples rotating inside it as an animated placeholder — the current one blurs and settles down, the next comes from above; Enter is a new line, Cmd/Ctrl+Enter sends; the answer is `{ selected: [], other: <text> }` (a skip is `{ selected: [skip_label] }`). Without the `text_area` payload, or in a library that predates the kind, it is the plain typed question |
 | `profile` (`show_profile`) | "What we know": the person, their organization, where they were before |
 | `facts` (`show_facts`) | labelled rows — a prediction, a brief, criteria — with chips and logos, the last row set apart |
 | `offer` (`show_offer`) | an invitation: who hosts, the dinner on a band, what it includes, what it costs |

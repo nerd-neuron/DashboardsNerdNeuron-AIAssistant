@@ -14,7 +14,7 @@ export const TEXT_AREA_CSS = `
 [data-slot="assistant-textarea"] {
   --ta-line: 24px; --ta-py: 11px; --ta-px: 14px;
   --ta-ease-in: cubic-bezier(.16, 1, .3, 1);
-  --ta-ease-out: cubic-bezier(.4, 0, .9, .5);
+  --ta-ease-out: cubic-bezier(.32, .72, .2, 1);
   --ta-ms: 320ms;
 }
 .ta-frame {
@@ -52,7 +52,7 @@ export const TEXT_AREA_CSS = `
   display: block; overflow: hidden;
 }
 .ta-layer > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ta-max); overflow: hidden; }
-.ta-layer[data-phase="in"] { animation: ta-in var(--ta-ms) var(--ta-ease-in) 40ms both; }
+.ta-layer[data-phase="in"] { animation: ta-in var(--ta-ms) var(--ta-ease-in) 70ms both; }
 .ta-layer[data-phase="out"] { animation: ta-out var(--ta-ms) var(--ta-ease-out) both; }
 @keyframes ta-in {
   from { opacity: 0; transform: translate3d(0, -8px, 0); filter: blur(6px); }
