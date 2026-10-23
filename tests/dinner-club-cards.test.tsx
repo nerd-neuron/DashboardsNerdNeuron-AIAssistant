@@ -73,6 +73,13 @@ describe("the hero card", () => {
     expect(onReply).toHaveBeenCalledWith(hero.replies?.primary);
   });
 
+  it("draws a footer and no bullet list when the payload has a footer and no points", () => {
+    const { points: _points, ...rest } = hero;
+    render(<HeroCard block={{ ...rest, footer: "Powered by Country.Club" }} onReply={vi.fn()} />);
+    expect(screen.getByText("Powered by Country.Club")).toBeTruthy();
+    expect(document.querySelector("[data-slot='assistant-hero-points']")).toBeNull();
+  });
+
   it("lets the host's own name wrap to two lines instead of cutting it, and balances the headline", () => {
     render(<HeroCard block={{ ...hero, person: { name: "Test Maya Founder", caption: "Your host" } }} onReply={vi.fn()} />);
     const name = screen.getByText("Test Maya Founder");

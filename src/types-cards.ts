@@ -162,6 +162,8 @@ export interface HeroBlock {
   headline: string;
   person?: { name: string; caption?: string; avatar_url?: string | null };
   points?: string[];
+  /** A small line at the foot of the dark panel ("Powered by Country.Club"). */
+  footer?: string;
   replies?: CardReplies;
 }
 
