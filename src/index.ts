@@ -20,6 +20,8 @@ export { SmsCard } from "./components/blocks/sms-card";
 export { UploadCard } from "./components/blocks/upload-card";
 export { ResultNoticeCard } from "./components/blocks/result-notice-card";
 export { WorkLine, remainingLabel, secondsLeft, useNow } from "./components/work-line";
+export { TextAreaCard, type TextAreaCardProps } from "./components/blocks/text-area-card";
+export { textAreaReady, textAreaSettings, type TextAreaSettings } from "./text-area";
 export { answerText, QuestionCard } from "./components/blocks/question-card";
 export { ChecklistResult, DocumentResult, TableResult } from "./components/blocks/result-blocks";
 export { AssistantHeader } from "./components/assistant-header";

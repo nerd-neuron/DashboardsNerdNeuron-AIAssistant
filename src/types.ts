@@ -70,7 +70,7 @@ export interface QuestionOption {
 }
 
 /** A question whose answer is typed, and what kind: it decides the keyboard, autofill and what is enough to send. */
-export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url" | "signature";
+export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url" | "signature" | "text_area";
 
 /**
  * What the signing line needs (`input: "signature"`): the name to match and the words above the field. The card
@@ -91,6 +91,29 @@ export interface SignatureSpec {
   later_hint?: string;
 }
 
+/**
+ * A longer free-text answer (`input: "text_area"`): a field of two to three lines whose placeholder rotates through
+ * `examples`. Without this payload the question is drawn as a plain typed field, so a backend ahead of the dashboard
+ * (or the other way round) breaks nothing.
+ */
+export interface TextAreaSpec {
+  /** 2–6 short example sentences, each shown in turn as the placeholder while the field is empty. */
+  examples: string[];
+  /** The field's height when empty and with one line: 2. It grows to `max_rows`, then scrolls. */
+  min_rows?: number;
+  max_rows?: number;
+  /** How long each example stays: 2500. */
+  rotate_ms?: number;
+  /** The most that can be typed: 600. A counter shows only near it. */
+  max_chars?: number;
+  /** The button: "Continue". */
+  submit_label?: string;
+  /** A quiet link under the field; none when null or absent. */
+  skip_label?: string | null;
+  /** False: the button works on an empty field and sends the skip label (or "Skipped") as the answer. */
+  required?: boolean;
+}
+
 export interface AssistantQuestion {
   id: string;
   header: string;
@@ -109,6 +132,8 @@ export interface AssistantQuestion {
   input?: QuestionInput;
   /** With `input: "signature"`: the signing line's details. Without it that input is drawn as a plain typed field. */
   signature?: SignatureSpec;
+  /** With `input: "text_area"`: the multi-line field's details. Without it that input is drawn as a plain typed field. */
+  text_area?: TextAreaSpec;
 }
 
 export interface QuestionAnswer {
