@@ -15,7 +15,9 @@ import {
   type QuestionsBlock,
 } from "../../types";
 import { SignatureAnswer } from "./signature-answer";
+import { TextAreaCard } from "./text-area-card";
 import { TypedAnswer, typedReady } from "./typed-answer";
+import { textAreaReady, textAreaSettings } from "../../text-area";
 
 export interface QuestionCardProps {
   block: QuestionsBlock;
@@ -165,6 +167,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const pending = withPending();
   const ready = block.questions.every((question) =>
     (picked[question.id]?.length ?? 0) > 0 ||
+    (question.input === "text_area" && question.text_area ? textAreaReady(others[question.id] ?? "", textAreaSettings(question.text_area).required) : false) ||
     (question.input || question.options.length === 0
       ? typedReady(question.input ?? "text", others[question.id] ?? "")
       : question.multi_select
@@ -205,6 +208,31 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                   onSign={(name) => sign(question.id, name)}
                   question={question}
                   spec={question.signature}
+                />
+              </div>
+            );
+          }
+          if (input === "text_area" && question.text_area) {
+            return (
+              <div className="flex min-w-0 flex-col gap-2" key={question.id}>
+                <TextAreaCard
+                  alone={block.questions.length === 1}
+                  answer={chosen?.other ? chosen.other : null}
+                  locked={Boolean(locked)}
+                  onChange={(value) => setOthers({ ...others, [question.id]: value })}
+                  onSend={(text) =>
+                    submit(
+                      text
+                        ? { [question.id]: { selected: [], other: text } }
+                        : { [question.id]: { selected: [question.text_area?.skip_label || "Skipped"] } },
+                      true,
+                    )
+                  }
+                  onSkip={(label) => submit({ [question.id]: { selected: [label] } })}
+                  question={question}
+                  skipped={Boolean(chosen) && !chosen?.other}
+                  spec={question.text_area}
+                  value={others[question.id] ?? ""}
                 />
               </div>
             );
