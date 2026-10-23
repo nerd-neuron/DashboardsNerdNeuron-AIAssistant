@@ -16,15 +16,17 @@ export interface HeroCardProps {
 /** The person's photograph filling its panel, their name and caption over the foot of it; initials while there is none. */
 function Portrait({ person }: { person: NonNullable<HeroBlock["person"]> }) {
   return (
-    <div className="relative h-48 shrink-0 @xs:h-auto @xs:min-h-52 @xs:w-28 @sm:w-40" data-slot="assistant-hero-portrait">
+    <div className="relative h-48 shrink-0 @xs:h-auto @xs:min-h-52 @xs:w-32 @sm:w-40" data-slot="assistant-hero-portrait">
       <Avatar className="absolute inset-0 size-full rounded-none bg-primary-foreground/10">
         {person.avatar_url ? <AvatarImage alt={person.name} className="object-[center_25%]" src={person.avatar_url} /> : null}
         <AvatarFallback className="bg-transparent pb-10 font-serif text-4xl text-primary-foreground/70">{initialsOf(person.name)}</AvatarFallback>
       </Avatar>
-      <div className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-primary/80 px-2.5 py-1.5 backdrop-blur-sm">
+      {/* The chip may grow to the photo's width (never past it). The label stays on ONE line and is never cut: on the
+          narrow side-by-side portrait it gets less padding and tighter tracking so "CLUB FOUNDER" fits (it read "CLUB FOUND…"). */}
+      <div className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] rounded-lg bg-primary/80 px-2 py-1.5 backdrop-blur-sm @sm:bottom-2 @sm:left-2 @sm:max-w-[calc(100%-1rem)] @sm:px-2.5">
         {/* Up to two lines: her own name, on the card about her name, was cut to "Test Maya Found…" (2026-10-18). */}
         <p className="line-clamp-2 break-words font-serif text-primary-foreground text-sm leading-snug">{person.name}</p>
-        {person.caption ? <p className="truncate font-medium text-[10px] text-brand uppercase tracking-wider">{person.caption}</p> : null}
+        {person.caption ? <p className="whitespace-nowrap font-medium text-[10px] text-brand uppercase tracking-wide @sm:tracking-wider">{person.caption}</p> : null}
       </div>
     </div>
   );

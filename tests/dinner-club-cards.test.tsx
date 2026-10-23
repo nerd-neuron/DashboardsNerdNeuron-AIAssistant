@@ -88,6 +88,16 @@ describe("the hero card", () => {
     expect(screen.getByRole("heading").className).toContain("text-balance");
   });
 
+  it("keeps the caption label on one line, never cut, inside the photo's width", () => {
+    render(<HeroCard block={{ ...hero, person: { name: "Amirhossein Norozzadeh", caption: "Club Founder" } }} onReply={vi.fn()} />);
+    const label = screen.getByText("Club Founder");
+    expect(label.className).toContain("whitespace-nowrap");
+    expect(label.className).not.toContain("truncate");
+    const chip = label.parentElement as HTMLElement;
+    expect(chip.className).toContain("max-w-[calc(100%-0.75rem)]");
+    expect(chip.parentElement?.className).toContain("@xs:w-32");
+  });
+
   it("without a photograph, draws the person's initials in its place", () => {
     render(<HeroCard block={{ ...hero, person: { name: "Ana Ruiz", avatar_url: null } }} onReply={vi.fn()} />);
     const portrait = document.querySelector("[data-slot='assistant-hero-portrait']") as HTMLElement;
