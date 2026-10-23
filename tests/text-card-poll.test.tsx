@@ -63,6 +63,31 @@ describe("the open text card", () => {
     expect(hasOpenTextCard([cardSpent])).toBe(false);
   });
 
+  it("a working card rewritten in place by the server (same id) is replaced on the next read, with no socket", async () => {
+    const wait = {
+      id: "m-wait",
+      role: "assistant",
+      content: "Pairing you with club founders",
+      created_at: "2026-10-23T10:00:00Z",
+      seq: 1,
+      blocks: [{ type: "working", state: "working" }],
+    } as unknown as AssistantMessage;
+    const people = { ...wait, content: "These are the club founders", blocks: [{ type: "people", people: [] }] };
+    expect(hasOpenTextCard([wait])).toBe(true);
+    expect(hasOpenTextCard([people as unknown as AssistantMessage])).toBe(false);
+    api.conversation.mockResolvedValue({ conversation_id: "c-1", conversation: { id: "c-1", last_seq: 1 }, messages: [wait], has_more: false });
+    const { result } = renderHook(() => useAssistantController(config));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    api.conversation.mockResolvedValue({ conversation_id: "c-1", conversation: { id: "c-1", last_seq: 1 }, messages: [people], has_more: false });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TEXT_CARD_POLL_MS + 50);
+    });
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.messages[0].content).toBe("These are the club founders");
+    expect((result.current.messages[0].blocks as { type: string }[])[0].type).toBe("people");
+  });
+
   it("moves on by itself: the server wrote 'We're connected' and the card is gone, with no press and no socket", async () => {
     const first = { conversation_id: "c-1", conversation: { id: "c-1", last_seq: 1 }, messages: [card], has_more: false };
     api.conversation.mockResolvedValue(first);
