@@ -49,6 +49,7 @@ const userBubbles = (messages: AssistantMessage[]) => messages.filter((m) => m.r
 describe("a message that fails on a blip", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.sendMessage.mockReset();
     vi.useRealTimers();
     api.conversation.mockResolvedValue(loaded);
   });
@@ -67,6 +68,10 @@ describe("a message that fails on a blip", () => {
         keys.push(extras.idempotencyKey);
         extrasSeen.push(extras);
         // The turn stopped on the server after keeping the message: tried again too.
+        onEvent({
+          type: "user_message",
+          message: { id: "m-1", role: "user", content: "Let's start", idempotency_key: extras.idempotencyKey, created_at: "2026-10-25T10:00:00Z", seq: 4 },
+        });
         onEvent({ type: "error", message: "The assistant stopped unexpectedly." });
       })
       .mockImplementationOnce(async (_t: string, extras: { idempotencyKey: string }, onEvent: (e: object) => void) => {
@@ -158,6 +163,46 @@ describe("a message that fails on a blip", () => {
     expect(api.sendMessage).toHaveBeenCalledTimes(1);
     expect(api.sendMessage.mock.calls[0][1]).toMatchObject({ idempotencyKey: "k-9" });
     expect(userBubbles(result.current.messages)).toHaveLength(0);
+  });
+
+  it("shows a refusal the server streamed before keeping the message, without trying again", async () => {
+    api.sendMessage.mockImplementation(async (_t: string, _e: unknown, onEvent: (e: object) => void) => {
+      onEvent({ type: "error", message: "Message is too long (8000 characters max)." });
+      onEvent({ type: "done" });
+    });
+    const { result } = await booted();
+    await act(async () => {
+      await result.current.send("x".repeat(9000));
+    });
+    expect(api.sendMessage).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBe("Message is too long (8000 characters max).");
+  });
+
+  it("does not offer 'Ask again' for a message whose answer the server holds for the page", async () => {
+    api.sendMessage.mockImplementation(async (_t: string, extras: { idempotencyKey: string }, onEvent: (e: object) => void) => {
+      onEvent({
+        type: "user_message",
+        message: { id: "m-1", role: "user", content: "Let's start", idempotency_key: extras.idempotencyKey, created_at: "2026-10-25T10:00:00Z", seq: 4 },
+      });
+      onEvent({ type: "done", answer_held: true });
+    });
+    let send: (text: string) => Promise<unknown> = async () => undefined;
+    function Grab() {
+      send = useAssistant().send;
+      return null;
+    }
+    render(
+      <AssistantProvider config={config}>
+        <Grab />
+        <MessageList />
+      </AssistantProvider>,
+    );
+    await waitFor(() => expect(api.resume).toHaveBeenCalled());
+    await act(async () => {
+      await send("Let's start");
+    });
+    expect(screen.getByText("Let's start")).toBeTruthy();
+    expect(document.querySelector("[data-slot='assistant-unanswered']")).toBeNull();
   });
 
   it("tells a refusal to show from a blip to try again", () => {

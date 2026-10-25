@@ -20,6 +20,8 @@ export interface AssistantController {
   api: AssistantApi;
   ready: boolean;
   busy: boolean;
+  /** What answers the person's last message is held by the server for the host to release: it is not unanswered. */
+  answerHeld: boolean;
   /** The conversation could not be loaded: show that, and `retry`, rather than a first-visit greeting. */
   loadFailed: boolean;
   retry: () => void;
@@ -162,6 +164,8 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     if (next) setAnswered(false);
   }, []);
   const [loadFailed, setLoadFailed] = useState(false);
+  // The server holds what answers the person's last message until the host asks for it (`answer_held`): not a silence.
+  const [answerHeld, setAnswerHeld] = useState(false);
   const [bootNonce, setBootNonce] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [tasks, setTasks] = useState<TasksPayload | null>(null);
@@ -210,12 +214,13 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   // `sink`: a message's own attempt — an error the server streams is noted there (the attempt is tried again in
   // silence) rather than shown at once.
   const onStream = useCallback(
-    (clientKey: string | null, sink?: { error: string | null }) => (event: StreamEvent) => {
+    (clientKey: string | null, sink?: { error: string | null; kept: boolean }) => (event: StreamEvent) => {
       switch (event.type) {
         case "conversation":
           conversationId.current = event.conversation_id;
           break;
         case "user_message":
+          if (sink) sink.kept = true;
           if (clientKey) dispatch({ type: "confirm", clientKey, message: event.message });
           else dispatch({ type: "upsert", messages: [event.message] });
           break;
@@ -247,6 +252,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
           void refreshApprovals();
           break;
         case "done":
+          setAnswerHeld(Boolean(event.answer_held));
           dispatch({ type: "stream_end" });
           dispatch({ type: "approvals", approvals: event.pending_approvals ?? [] });
           configRef.current.onDataChanged?.("write");
@@ -259,6 +265,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   const loadConversation = useCallback(async () => {
     const payload = await api.conversation();
     conversationId.current = payload.conversation_id;
+    setAnswerHeld(Boolean(payload.answer_held));
     oldestSeq.current = payload.oldest_seq ?? null;
     dispatch({
       type: "loaded",
@@ -395,13 +402,15 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
           await new Promise((resolve) => setTimeout(resolve, waits[attempt - 1]));
           dispatch({ type: "stream_end" });
         }
-        const sink = { error: null as string | null };
+        const sink = { error: null as string | null, kept: false };
         try {
           await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey, sink));
           if (!sink.error) return true;
-          // The turn stopped on the server (its words are in the stream): the message is kept under its key, and sending
-          // it again finishes the turn rather than posting it twice.
-          failure = { message: sink.error, retry: true };
+          // Refused before it was kept (too long, a write waiting for a yes, no such conversation…): its reason is the
+          // answer, shown at once. Stopped after it was kept: the message is stored under its key, and sending it again
+          // finishes the turn rather than posting it twice.
+          failure = { message: sink.error, retry: sink.kept };
+          if (!sink.kept) break;
         } catch (caught) {
           if (isMeaningfulRefusal(caught)) {
             failure = { message: (caught as Error).message, retry: false };
@@ -579,6 +588,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     api,
     ready,
     busy,
+    answerHeld,
     loadFailed,
     retry: () => {
       setError(null);
