@@ -112,6 +112,11 @@ export interface TextAreaSpec {
   skip_label?: string | null;
   /** False: the button works on an empty field and sends the skip label (or "Skipped") as the answer. */
   required?: boolean;
+  /**
+   * A pre-filled answer — what the assistant already understood from something said earlier. The field opens with it
+   * (so Continue is ready at once) and the person confirms it as it is or edits it. Absent or empty: an empty field.
+   */
+  value?: string | null;
 }
 
 export interface AssistantQuestion {

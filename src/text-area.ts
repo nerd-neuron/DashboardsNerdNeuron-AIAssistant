@@ -10,6 +10,8 @@ export interface TextAreaSettings {
   submitLabel: string;
   skipLabel: string | null;
   required: boolean;
+  /** The pre-filled answer the field opens with ("" for none), never longer than `maxChars`. */
+  value: string;
 }
 
 export const TEXT_AREA_DEFAULTS = { minRows: 2, maxRows: 3, rotateMs: 2500, maxChars: 600, submitLabel: "Continue" } as const;
@@ -30,12 +32,14 @@ export function textAreaSettings(spec: Partial<TextAreaSpec> | undefined): TextA
     .map((item) => item.trim())
     .slice(0, MAX_EXAMPLES);
   const minRows = whole(spec?.min_rows, TEXT_AREA_DEFAULTS.minRows, 1, 6);
+  const maxChars = whole(spec?.max_chars, TEXT_AREA_DEFAULTS.maxChars, 1, 20000);
   return {
     examples,
     minRows,
     maxRows: whole(spec?.max_rows, TEXT_AREA_DEFAULTS.maxRows, minRows, 8),
     rotateMs: whole(spec?.rotate_ms, TEXT_AREA_DEFAULTS.rotateMs, ROTATE_MS_RANGE[0], ROTATE_MS_RANGE[1]),
-    maxChars: whole(spec?.max_chars, TEXT_AREA_DEFAULTS.maxChars, 1, 20000),
+    maxChars,
+    value: typeof spec?.value === "string" ? spec.value.trim().slice(0, maxChars) : "",
     submitLabel: typeof spec?.submit_label === "string" && spec.submit_label.trim() ? spec.submit_label : TEXT_AREA_DEFAULTS.submitLabel,
     skipLabel: typeof spec?.skip_label === "string" && spec.skip_label.trim() ? spec.skip_label : null,
     required: spec?.required !== false,
