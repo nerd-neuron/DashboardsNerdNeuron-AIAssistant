@@ -69,7 +69,8 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const answered = block.answers ?? null;
   // Pre-filled answers start ticked: Continue is ready at once, and every tick can still be undone.
   const [picked, setPicked] = useState<Record<string, string[]>>(() => prefilled(block.questions));
-  const [others, setOthers] = useState<Record<string, string>>({});
+  // A written answer the assistant already understood opens in its field, to be confirmed or edited.
+  const [others, setOthers] = useState<Record<string, string>>(() => prefilledText(block.questions));
   const [adding, setAdding] = useState<string | null>(null);
   // A multi-select question's own entries (up to five), by question. A one-choice question keeps its one in `others`.
   const [owns, setOwns] = useState<Record<string, string[]>>({});
@@ -494,6 +495,17 @@ function hasKeyboard(): boolean {
 }
 
 /** The options a card opens with ticked (`selected`), by question — one at most on a one-choice question. */
+/** The pre-filled text of each written question (`text_area.value`), by question; none when it carries nothing. */
+function prefilledText(questions: AssistantQuestion[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const question of questions) {
+    if (question.input !== "text_area" || !question.text_area) continue;
+    const value = textAreaSettings(question.text_area).value;
+    if (value) out[question.id] = value;
+  }
+  return out;
+}
+
 function prefilled(questions: AssistantQuestion[]): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const question of questions) {

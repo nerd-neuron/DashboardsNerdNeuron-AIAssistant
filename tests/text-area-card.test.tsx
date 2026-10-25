@@ -285,3 +285,36 @@ describe("the multi-line card", () => {
     expect(textAreaReady("", false)).toBe(true);
   });
 });
+
+describe("a pre-filled answer", () => {
+  const DRAFT = "Tech executives in the Bay Area";
+
+  it("opens in the field, with no examples over it and Continue ready, and sends as it is", () => {
+    const onAnswer = vi.fn();
+    render(<QuestionCard block={block({ value: `  ${DRAFT} ` })} onAnswer={onAnswer} />);
+    expect(field().value).toBe(DRAFT);
+    expect(current()).toBeUndefined();
+    const button = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(onAnswer).toHaveBeenCalledWith({ club_about: { selected: [], other: DRAFT } }, DRAFT);
+  });
+
+  it("is edited like anything typed: the edit is what is sent", () => {
+    const onAnswer = vi.fn();
+    render(<QuestionCard block={block({ value: DRAFT })} onAnswer={onAnswer} />);
+    fireEvent.change(field(), { target: { value: "CTOs in San Francisco" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onAnswer).toHaveBeenCalledWith({ club_about: { selected: [], other: "CTOs in San Francisco" } }, "CTOs in San Francisco");
+  });
+
+  it("is nothing when empty, blank or not text, and never longer than max_chars", () => {
+    expect(textAreaSettings(spec({ value: "" })).value).toBe("");
+    expect(textAreaSettings(spec({ value: null })).value).toBe("");
+    expect(textAreaSettings(spec({ value: 7 as unknown as string })).value).toBe("");
+    expect(textAreaSettings(spec({ value: "abcdef", max_chars: 3 })).value).toBe("abc");
+    render(<QuestionCard block={block({ value: "   " })} onAnswer={() => {}} />);
+    expect(field().value).toBe("");
+    expect(current()).toBe(EXAMPLES[0]);
+  });
+});
