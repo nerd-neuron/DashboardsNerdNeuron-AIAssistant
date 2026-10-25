@@ -287,14 +287,18 @@ export function MessageList({
   centered = false,
   highlight = null,
   holdMessage,
+  holdStreaming = false,
 }: {
   centered?: boolean;
   highlight?: string | null;
   /** The host's hold (`AssistantPane`'s `holdMessage`): true keeps a message just made out of the list for now. */
   holdMessage?: (message: AssistantMessage) => boolean;
+  /** The host's hold on an answer being written (`AssistantPane`'s `holdStreaming`): only "Thinking…" is drawn. */
+  holdStreaming?: boolean;
 }) {
   const assistant = useAssistant();
-  const { streaming, busy, hasMore, ready, loadFailed } = assistant;
+  const { busy, hasMore, ready, loadFailed } = assistant;
+  const streaming = holdStreaming ? "" : assistant.streaming;
   const held = useHeld(assistant.messages, holdMessage);
   const messages = useMemo(
     () => (held.size ? assistant.messages.filter((message) => !held.has(keyOf(message))) : assistant.messages),
@@ -306,7 +310,9 @@ export function MessageList({
   // resume) the greeting would flash and vanish under it.
   const empty = ready && !loadFailed && messages.length === 0 && !streaming && !busy;
   // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
-  const unanswered = ready && !busy && !streaming ? unansweredIndex(messages) : -1;
+  // Nor while the server holds the answer for the page to release (`answer_held`): "No answer yet — Ask again" there sent
+  // "Let's start" a second time (production, 2026-10-25).
+  const unanswered = ready && !busy && !assistant.streaming && !assistant.answerHeld ? unansweredIndex(messages) : -1;
   const entering = useEntrances(messages, ready, streaming, assistant.loads);
   const activity = streaming ? null : runningActivity(messages, assistant.config.describeTool);
   const finishedCalls = useMemo(

@@ -244,6 +244,11 @@ export interface ConversationPayload {
   oldest_seq?: number | null;
   pending_approvals?: PendingApproval[];
   resumable?: boolean;
+  /**
+   * The person's last message is answered by the page, not by a turn: the server holds what comes next until the host
+   * asks for it (the dashboard's hand-off). Their message is not "unanswered" then — no "Ask again".
+   */
+  answer_held?: boolean;
 }
 
 export type StreamEvent =
@@ -254,7 +259,7 @@ export type StreamEvent =
   | { type: "tool_result"; message: AssistantMessage }
   | { type: "pending_approvals"; approvals: PendingApproval[] }
   | { type: "error"; message: string; code?: string }
-  | { type: "done"; conversation_id?: string; pending_approvals?: PendingApproval[] };
+  | { type: "done"; conversation_id?: string; pending_approvals?: PendingApproval[]; answer_held?: boolean };
 
 export type RealtimeEvent =
   | { type: "message"; message: AssistantMessage }
