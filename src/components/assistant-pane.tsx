@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAssistant } from "../context";
+import type { AssistantMessage } from "../types";
 import { AssistantMotionStyles } from "../motion";
 import { ApprovalCard } from "./blocks/approval-card";
 import { humanToolName } from "./message-view";
@@ -36,6 +37,14 @@ export interface AssistantPaneProps {
    * calls `onSeen` on the first interaction anywhere in the pane. The host owns what "seen" means and remembers it.
    */
   newMessageCue?: NewMessageCue;
+  /**
+   * Keep a message the assistant has just written out of the conversation for now — not drawn, so not answerable —
+   * while this returns true for it. The host calls it on every render and releases the message by returning false
+   * (re-render the pane when that changes); a message is never held longer than `HOST_HOLD_MAX_MS` after it first
+   * arrived, and history is never held. Released, it enters like any new message. The dashboard holds Ada's next
+   * question while the tab it opened is still being built.
+   */
+  holdMessage?: (message: AssistantMessage) => boolean;
 }
 
 /**
@@ -95,7 +104,14 @@ function useChromeHeights(replaced: boolean) {
  * with a deepening blur and a wash of the page colour behind it, so a message passing under
  * either softens away instead of being cut off by a line.
  */
-export function AssistantPane({ variant = "docked", className, replace, tasks = true, newMessageCue }: AssistantPaneProps) {
+export function AssistantPane({
+  variant = "docked",
+  className,
+  replace,
+  tasks = true,
+  newMessageCue,
+  holdMessage,
+}: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
   const stage = variant === "stage";
@@ -136,7 +152,7 @@ export function AssistantPane({ variant = "docked", className, replace, tasks = 
         </div>
       ) : null}
       <div className={cn("absolute inset-0 flex min-h-0 flex-col", replaced && "hidden")}>
-        <MessageList centered={stage} highlight={cued} />
+        <MessageList centered={stage} highlight={cued} holdMessage={holdMessage} />
       </div>
       <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
         <ChromeBackdrop side="top" />

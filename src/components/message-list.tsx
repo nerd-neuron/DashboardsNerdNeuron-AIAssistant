@@ -228,12 +228,29 @@ function holdOf(message: AssistantMessage): number {
 }
 
 /**
+ * The longest the host may hold a message back (`holdMessage`), counted from when this page first saw it. The host
+ * releases it itself (a dashboard holds Ada's next question while the tab it opened is built); this is only the net,
+ * so a host that never says "now" can never hide a message for good.
+ */
+export const HOST_HOLD_MAX_MS = 15_000;
+
+/** Whether a message was made just now: only such a message is ever held — history never is. */
+function isLive(message: AssistantMessage, now: number): boolean {
+  const created = Date.parse(message.created_at);
+  return Number.isFinite(created) && Math.abs(now - created) <= HOLD_LIVE_WINDOW_MS;
+}
+
+/**
  * Messages held back a moment after they arrive: the setup's question asked again after a side answer waits a few
  * seconds, so the answer is read before the question returns (it came back at once, 2026-10-15). Counted from when
  * this page first saw the message — whichever channel brought it — and only for a message just made; history is
  * never held.
+ *
+ * `holdMessage` is the host's own hold: a message it says to keep back stays out of the list (not drawn, not
+ * answerable) until the host lets it go, or `HOST_HOLD_MAX_MS` after it first arrived, whichever is sooner. Only an
+ * assistant's message just made can be held this way.
  */
-export function useHeld(messages: AssistantMessage[]): Set<string> {
+export function useHeld(messages: AssistantMessage[], holdMessage?: (message: AssistantMessage) => boolean): Set<string> {
   const firstSeen = useRef(new Map<string, number>());
   const [, setTick] = useState(0);
   const now = Date.now();
@@ -241,15 +258,21 @@ export function useHeld(messages: AssistantMessage[]): Set<string> {
   let next = Number.POSITIVE_INFINITY;
   for (const message of messages) {
     const hold = holdOf(message);
-    if (!hold) continue;
-    const created = Date.parse(message.created_at);
-    if (!Number.isFinite(created) || Math.abs(now - created) > HOLD_LIVE_WINDOW_MS) continue;
+    const hostHolds = message.role === "assistant" && Boolean(holdMessage?.(message));
+    if (!hold && !hostHolds) continue;
+    if (!isLive(message, now)) continue;
     const key = keyOf(message);
     if (!firstSeen.current.has(key)) firstSeen.current.set(key, now);
-    const at = (firstSeen.current.get(key) ?? now) + hold;
-    if (at > now) {
+    const seen = firstSeen.current.get(key) ?? now;
+    const at = seen + hold;
+    if (hold && at > now) {
       held.add(key);
       next = Math.min(next, at);
+    }
+    const until = seen + HOST_HOLD_MAX_MS;
+    if (hostHolds && until > now) {
+      held.add(key);
+      next = Math.min(next, until);
     }
   }
   useEffect(() => {
@@ -260,10 +283,19 @@ export function useHeld(messages: AssistantMessage[]): Set<string> {
   return held;
 }
 
-export function MessageList({ centered = false, highlight = null }: { centered?: boolean; highlight?: string | null }) {
+export function MessageList({
+  centered = false,
+  highlight = null,
+  holdMessage,
+}: {
+  centered?: boolean;
+  highlight?: string | null;
+  /** The host's hold (`AssistantPane`'s `holdMessage`): true keeps a message just made out of the list for now. */
+  holdMessage?: (message: AssistantMessage) => boolean;
+}) {
   const assistant = useAssistant();
   const { streaming, busy, hasMore, ready, loadFailed } = assistant;
-  const held = useHeld(assistant.messages);
+  const held = useHeld(assistant.messages, holdMessage);
   const messages = useMemo(
     () => (held.size ? assistant.messages.filter((message) => !held.has(keyOf(message))) : assistant.messages),
     [assistant.messages, held],
