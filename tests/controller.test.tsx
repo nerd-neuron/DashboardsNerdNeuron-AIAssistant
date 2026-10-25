@@ -124,9 +124,15 @@ describe("the controller", () => {
     const { result } = renderHook(() => useAssistantController(config));
     await waitFor(() => expect(api.resume).toHaveBeenCalled());
     await waitFor(() => expect(result.current.busy).toBe(false));
+    // It is tried again in silence first (`SEND_RETRY_MS`); only then does it say so.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await act(async () => {
-      await result.current.send("hello");
+      const pending = result.current.send("hello");
+      await vi.advanceTimersByTimeAsync(6000);
+      await pending;
     });
+    vi.useRealTimers();
+    expect(api.sendMessage).toHaveBeenCalledTimes(4);
     expect(result.current.error).toBe("The message did not go through.");
     expect(api.resumeTurn).not.toHaveBeenCalled();
   });

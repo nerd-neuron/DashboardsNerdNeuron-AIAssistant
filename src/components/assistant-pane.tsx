@@ -45,6 +45,17 @@ export interface AssistantPaneProps {
    * question while the tab it opened is still being built.
    */
   holdMessage?: (message: AssistantMessage) => boolean;
+  /**
+   * While true, an answer being written is not shown word by word — only that she is working ("Thinking…") — so the
+   * host can hold what she is saying, as `holdMessage` holds a finished message. The dashboard sets it while a tab is
+   * being built in front of the person.
+   */
+  holdStreaming?: boolean;
+  /**
+   * While set, the person can type but not send: Send or Enter shows this reason in a small note above the Send button,
+   * and the draft stays. Cleared, the note goes and Send works again. The dashboard sets it while a tab is being built.
+   */
+  sendBlockedReason?: string | null;
 }
 
 /**
@@ -111,6 +122,8 @@ export function AssistantPane({
   tasks = true,
   newMessageCue,
   holdMessage,
+  holdStreaming = false,
+  sendBlockedReason = null,
 }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
@@ -152,7 +165,7 @@ export function AssistantPane({
         </div>
       ) : null}
       <div className={cn("absolute inset-0 flex min-h-0 flex-col", replaced && "hidden")}>
-        <MessageList centered={stage} highlight={cued} holdMessage={holdMessage} />
+        <MessageList centered={stage} highlight={cued} holdMessage={holdMessage} holdStreaming={holdStreaming} />
       </div>
       <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
         <ChromeBackdrop side="top" />
@@ -203,7 +216,7 @@ export function AssistantPane({
               })}
             </div>
           ) : null}
-          <Composer centered={stage} tasks={tasks} />
+          <Composer centered={stage} sendBlockedReason={sendBlockedReason} tasks={tasks} />
         </div>
       )}
       {tasks ? <AssistantTasksPanel /> : null}

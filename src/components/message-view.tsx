@@ -264,7 +264,9 @@ export function MessageView({
         {message.failed ? (
           <button
             className="cursor-pointer text-destructive-foreground text-xs underline-offset-2 hover:underline"
-            onClick={() => void assistant.send(message.content)}
+            // The same bubble goes again under its own key — never a second copy of it (production, 2026-10-25: "Let's
+            // start" twice, and the second without the card's answer).
+            onClick={() => void assistant.resend(message)}
             type="button"
           >
             Not sent — try again
@@ -274,7 +276,7 @@ export function MessageView({
             No answer yet.
             <button
               className="cursor-pointer font-medium text-foreground underline-offset-2 hover:underline"
-              onClick={() => void assistant.send(message.content)}
+              onClick={() => void assistant.resend(message)}
               type="button"
             >
               Ask again

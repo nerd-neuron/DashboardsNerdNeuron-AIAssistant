@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ChatInput, Tooltip, TooltipPopup, TooltipTrigger } from "@momentumworld/ui-react";
+import { Button, ChatInput, Tooltip, TooltipPopup, TooltipTrigger, cn } from "@momentumworld/ui-react";
 import { MicIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,7 +22,19 @@ export const VOICE_EXIT_MS = 220;
  * it, and send — plus the Tasks pill above it. There is no "new chat" and there never will
  * be: every word goes to the one conversation, which keeps the whole context.
  */
-export function Composer({ centered = false, tasks = true }: { centered?: boolean; tasks?: boolean }) {
+export function Composer({
+  centered = false,
+  tasks = true,
+  sendBlockedReason = null,
+}: {
+  centered?: boolean;
+  tasks?: boolean;
+  /**
+   * While set, the person may type but nothing is sent: Send (or Enter) leaves the draft where it is and shows this
+   * reason in a small note above the Send button, until the host clears it — then the same Send goes through.
+   */
+  sendBlockedReason?: string | null;
+}) {
   const assistant = useAssistant();
   const { config, draft, setDraft, busy, focusSignal, captures } = assistant;
   const [files, setFiles] = useState<File[]>([]);
@@ -79,7 +91,17 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
     if (focusSignal > 0) inputRef.current?.focus();
   }, [focusSignal]);
 
+  // The note saying why Send did nothing: shown on a blocked press, gone the moment the block is lifted.
+  const [blockedNote, setBlockedNote] = useState(false);
+  useEffect(() => {
+    if (!sendBlockedReason) setBlockedNote(false);
+  }, [sendBlockedReason]);
+
   const submit = (text: string) => {
+    if (sendBlockedReason) {
+      setBlockedNote(true);
+      return;
+    }
     if (busy) return;
     // Where the words are now, for the list to fly the new bubble in from (see flight.ts).
     const field = inputRef.current;
@@ -116,6 +138,7 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
     <div
       className={centered ? "relative mx-auto w-full max-w-[42rem] px-4 pb-4 sm:px-6" : "relative px-3 pb-3"}
       data-busy={busy ? "" : undefined}
+      data-send-blocked={sendBlockedReason ? "" : undefined}
       data-slot="assistant-composer"
       data-voice={voiceOn ? "on" : voiceShown ? "leaving" : undefined}
     >
@@ -136,8 +159,21 @@ export function Composer({ centered = false, tasks = true }: { centered?: boolea
           </div>
         ) : null}
       </div>
+      {/* Above the Send button, without moving the text box: a zero-height anchor, like the voice bar's. */}
+      <div className="relative h-0" data-slot="assistant-send-blocked-anchor">
+        {sendBlockedReason && blockedNote ? (
+          <p
+            className="absolute right-0 bottom-0 mb-1.5 max-w-[16rem] rounded-lg border border-border bg-popover px-2.5 py-1 text-right text-muted-foreground text-xs shadow-sm"
+            data-ada-enter="quiet"
+            data-slot="assistant-send-blocked"
+            role="status"
+          >
+            {sendBlockedReason}
+          </p>
+        ) : null}
+      </div>
       <ChatInput
-        className="bg-transparent p-0"
+        className={cn("bg-transparent p-0", sendBlockedReason && "[&_button[type=submit]]:opacity-50")}
         endAdornment={
           canDictate ? (
             <Tooltip>

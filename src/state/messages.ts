@@ -32,6 +32,8 @@ export type MessagesAction =
   | { type: "optimistic"; message: AssistantMessage }
   | { type: "confirm"; clientKey: string; message: AssistantMessage }
   | { type: "failed"; clientKey: string }
+  /** A failed bubble is being sent again, under the same key: it says "Sending…" once more, and stays the one bubble. */
+  | { type: "retrying"; clientKey: string }
   | { type: "delta"; text: string }
   | { type: "stream_end" }
   | { type: "approvals"; approvals: PendingApproval[] }
@@ -122,6 +124,13 @@ export function messagesReducer(state: MessagesState, action: MessagesAction): M
         ...state,
         messages: state.messages.map((message) =>
           message.client_key === action.clientKey ? { ...message, failed: true } : message,
+        ),
+      };
+    case "retrying":
+      return {
+        ...state,
+        messages: state.messages.map((message) =>
+          message.client_key === action.clientKey && message.failed ? { ...message, failed: false } : message,
         ),
       };
     case "delta":

@@ -43,6 +43,12 @@ export interface AssistantController {
   focusSignal: number;
   /** Resolves `false` when the message did not go through (refused, or the connection never delivered it). */
   send: (text: string, extras?: Omit<SendExtras, "idempotencyKey">) => Promise<boolean | void>;
+  /**
+   * Send a message of the person's again, without a second copy of it: a bubble marked "Not sent" goes again under its
+   * own key with what it was first sent with (an answer to a card stays that answer); a message the server kept but
+   * never answered goes again under the key it was kept with, which the server answers instead of posting it twice.
+   */
+  resend: (message: AssistantMessage) => Promise<boolean | void>;
   answer: (message: AssistantMessage, requestId: string, answers: QuestionAnswers, text: string) => Promise<boolean | void>;
   resolveApproval: (callId: string, approve: boolean) => Promise<void>;
   loadOlder: () => Promise<void>;
@@ -88,6 +94,28 @@ function newKey(): string {
  *  failed on a server blip left the person facing an empty chat, and their first words reached the model with no
  *  setup at all (production, 2026-10-15). A refusal (4xx) is final; a 5xx or a dropped connection is tried again. */
 export const RESUME_RETRY_MS = [1500, 4000];
+
+/**
+ * Waits between a message's silent attempts (owner, 2026-10-25): a send that failed on a blip — a dropped connection,
+ * a 5xx, a timeout, a throttle, the turn stopping on the server — is sent again under the SAME key, which the server
+ * keeps once, with nothing on screen but "Sending…". About five seconds in all; only then is "Not sent" shown.
+ */
+export const SEND_RETRY_MS = [700, 1600, 2700];
+
+/**
+ * A refusal the person should read: the server answered and said no, for a reason (a 4xx with its words — a field it
+ * would not take, no access, a conflict). Sending the same thing again would only be refused again. A dropped
+ * connection, a 5xx, a timeout (408/425) and a throttle (429) are not: those are tried again in silence.
+ */
+export function isMeaningfulRefusal(caught: unknown): boolean {
+  if (!(caught instanceof AssistantApiError)) return false;
+  const status = Number(caught.status) || 0;
+  if (status < 400 || status >= 500) return false;
+  return status !== 408 && status !== 425 && status !== 429;
+}
+
+/** Why one attempt at a message did not go through, and whether trying again in silence can help. */
+type AttemptFailure = { message: string; retry: boolean };
 
 export async function resumeWithRetry<T>(call: () => Promise<T>, cancelled: () => boolean, waits = RESUME_RETRY_MS): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
@@ -179,8 +207,10 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
   // Once a turn ends the page is told something may have changed — by a tool she ran, or by a tap on her card that
   // the server answered itself — whether or not an approval card was involved (production, 2026-10-15: a post
   // approved through the chat stayed "waiting" on its tab). The page's check is one light read.
+  // `sink`: a message's own attempt — an error the server streams is noted there (the attempt is tried again in
+  // silence) rather than shown at once.
   const onStream = useCallback(
-    (clientKey: string | null) => (event: StreamEvent) => {
+    (clientKey: string | null, sink?: { error: string | null }) => (event: StreamEvent) => {
       switch (event.type) {
         case "conversation":
           conversationId.current = event.conversation_id;
@@ -208,6 +238,10 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
           dispatch({ type: "approvals", approvals: event.approvals });
           break;
         case "error":
+          if (sink) {
+            sink.error = event.message || "The message did not go through.";
+            break;
+          }
           setError(event.message);
           if (clientKey) dispatch({ type: "failed", clientKey });
           void refreshApprovals();
@@ -344,6 +378,53 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     [api, loadConversation, onStream],
   );
 
+  /** What each message of this page was sent with, by its key: a retry sends exactly the same thing again. */
+  const sentWith = useRef(new Map<string, { content: string; extras: Omit<SendExtras, "idempotencyKey"> }>());
+
+  /**
+   * One message on its way, under one key, until it goes through or plainly cannot: a blip (a dropped connection, a
+   * 5xx, a timeout, a throttle, a turn that stopped on the server) is tried again in silence after `SEND_RETRY_MS`,
+   * with the same key, so the server keeps it once whatever happens. A refusal with its reason (`isMeaningfulRefusal`)
+   * is shown at once. Only when every attempt failed is the bubble marked "Not sent".
+   */
+  const deliver = useCallback(
+    async (clientKey: string, content: string, extras: Omit<SendExtras, "idempotencyKey">, waits = SEND_RETRY_MS) => {
+      let failure: AttemptFailure = { message: "The message did not go through.", retry: true };
+      for (let attempt = 0; attempt <= waits.length; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise((resolve) => setTimeout(resolve, waits[attempt - 1]));
+          dispatch({ type: "stream_end" });
+        }
+        const sink = { error: null as string | null };
+        try {
+          await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey, sink));
+          if (!sink.error) return true;
+          // The turn stopped on the server (its words are in the stream): the message is kept under its key, and sending
+          // it again finishes the turn rather than posting it twice.
+          failure = { message: sink.error, retry: true };
+        } catch (caught) {
+          if (isMeaningfulRefusal(caught)) {
+            failure = { message: (caught as Error).message, retry: false };
+            break;
+          }
+          // The connection dropped mid-answer: the message was very likely kept and its turn may still be running.
+          // Ask the conversation before trying again — it had, and the answer came on the next turn (2026-10-14).
+          if (!(caught instanceof AssistantApiError) && (await recoverCutTurn(clientKey))) return true;
+          failure = {
+            message: caught instanceof AssistantApiError ? caught.message : "The message did not go through.",
+            retry: true,
+          };
+        }
+      }
+      dispatch({ type: "failed", clientKey });
+      setError(failure.message);
+      // Refused because a write waits for a yes the page never drew: draw it now.
+      void refreshApprovals();
+      return false;
+    },
+    [api, onStream, recoverCutTurn, refreshApprovals],
+  );
+
   const send = useCallback<AssistantController["send"]>(
     async (text, extras = {}) => {
       const content = text.trim();
@@ -351,6 +432,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
       markBusy(true);
       setError(null);
       const clientKey = newKey();
+      sentWith.current.set(clientKey, { content, extras });
       dispatch({
         type: "optimistic",
         message: {
@@ -364,24 +446,36 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
         },
       });
       try {
-        await api.sendMessage(content, { ...extras, idempotencyKey: clientKey }, onStream(clientKey));
-        return true;
-      } catch (caught) {
-        // The connection dropped mid-answer (no refusal from the server): the message was very likely kept. Ask the
-        // conversation before saying it "did not go through" — it had, and the answer came on the next turn
-        // (production, 2026-10-14).
-        if (!(caught instanceof AssistantApiError) && (await recoverCutTurn(clientKey))) return true;
-        dispatch({ type: "failed", clientKey });
-        setError(caught instanceof AssistantApiError ? caught.message : "The message did not go through.");
-        // Refused because a write waits for a yes the page never drew: draw it now.
-        void refreshApprovals();
-        return false;
+        return await deliver(clientKey, content, extras);
       } finally {
         dispatch({ type: "stream_end" });
         markBusy(false);
       }
     },
-    [api, markBusy, onStream, recoverCutTurn, refreshApprovals],
+    [deliver, markBusy],
+  );
+
+  const resend = useCallback<AssistantController["resend"]>(
+    async (message) => {
+      if (busyRef.current) return false;
+      // A bubble that never went through: the same bubble, the same key, the same answer to the same card.
+      const pendingKey = message.client_key;
+      const key = pendingKey ?? message.idempotency_key;
+      if (!key) return send(message.content);
+      const kept = pendingKey ? sentWith.current.get(pendingKey) : undefined;
+      markBusy(true);
+      setError(null);
+      if (pendingKey) dispatch({ type: "retrying", clientKey: pendingKey });
+      try {
+        // A message the server kept but never answered is sent again under the key it was kept with: the server finds
+        // it and runs its turn, rather than posting the words a second time.
+        return await deliver(key, kept?.content ?? message.content, kept?.extras ?? {});
+      } finally {
+        dispatch({ type: "stream_end" });
+        markBusy(false);
+      }
+    },
+    [deliver, markBusy, send],
   );
 
   const answer = useCallback<AssistantController["answer"]>(
@@ -505,6 +599,7 @@ export function useAssistantController(config: AssistantConfig): AssistantContro
     setDraft,
     focusSignal,
     send,
+    resend,
     answer,
     resolveApproval,
     loadOlder,

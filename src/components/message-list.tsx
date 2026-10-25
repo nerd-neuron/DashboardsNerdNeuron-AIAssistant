@@ -287,14 +287,18 @@ export function MessageList({
   centered = false,
   highlight = null,
   holdMessage,
+  holdStreaming = false,
 }: {
   centered?: boolean;
   highlight?: string | null;
   /** The host's hold (`AssistantPane`'s `holdMessage`): true keeps a message just made out of the list for now. */
   holdMessage?: (message: AssistantMessage) => boolean;
+  /** The host's hold on an answer being written (`AssistantPane`'s `holdStreaming`): only "Thinking…" is drawn. */
+  holdStreaming?: boolean;
 }) {
   const assistant = useAssistant();
-  const { streaming, busy, hasMore, ready, loadFailed } = assistant;
+  const { busy, hasMore, ready, loadFailed } = assistant;
+  const streaming = holdStreaming ? "" : assistant.streaming;
   const held = useHeld(assistant.messages, holdMessage);
   const messages = useMemo(
     () => (held.size ? assistant.messages.filter((message) => !held.has(keyOf(message))) : assistant.messages),
