@@ -157,6 +157,17 @@ are re-read every half minute while one runs. A finished one is "Result ready" w
 which marks it seen (`POST assistant/tasks/<id>/look/`), opens its thread (`onFocusSwitch`) and
 sends the follow-up message.
 
+**Voice.** Every place the person writes has the same microphone (`VoiceButton`, one dictation:
+`useVoiceInput`): the composer, the text-area question, a typed word answer (`input: "text"` — a
+city, a name), and the `+ Add` field of an option card. In a card the words go **into the field** at
+the caret (`useFieldDictation`), never sent; the person edits and presses Continue. Phone, email,
+code, zip, number, link and signature fields have no microphone. Live voice where the backend mints a
+session (`POST agent-mode/transcribe/session/`), the browser's own recognition when it cannot; one
+microphone open at a time across the pane. It listens until stopped — silence never ends it; a
+track taken by another app (a Meet call) is asked for again and a dropped socket reopened, keeping
+every word; it stops by itself only after `MAX_DICTATION_SECONDS` (5 minutes) or when that recovery
+fails, and then says why under the field. `config.dictation: false` turns all of it off.
+
 ## Endpoints
 
 All under `/agent-mode/`, with `?client_id=` and `Authorization: Bearer <token>`:

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatChoice, ChatChoices, ChatReply, Input } from "@momentumworld/ui-react";
+import { ChatChoice, ChatChoices, ChatReply } from "@momentumworld/ui-react";
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -14,6 +14,7 @@ import {
   type QuestionOption,
   type QuestionsBlock,
 } from "../../types";
+import { OwnAnswerField } from "./own-answer-field";
 import { SignatureAnswer } from "./signature-answer";
 import { TextAreaCard } from "./text-area-card";
 import { TypedAnswer, typedReady } from "./typed-answer";
@@ -298,31 +299,34 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     }
                   }}
                 >
-                  <Input
-                    aria-describedby={problem ? `${question.id}-own-problem` : undefined}
-                    aria-invalid={problem ? true : undefined}
-                    aria-label={`Your own answer to: ${question.question}`}
-                    autoFocus
-                    className={
-                      rows
+                  <OwnAnswerField
+                    disabled={Boolean(disabled)}
+                    inputProps={{
+                      "aria-describedby": problem ? `${question.id}-own-problem` : undefined,
+                      "aria-invalid": problem ? true : undefined,
+                      "aria-label": `Your own answer to: ${question.question}`,
+                      autoFocus: true,
+                      className: rows
                         ? "w-full rounded-xl [&>[data-slot=input]]:h-[34px] [&>[data-slot=input]]:leading-[34px]"
-                        : "w-44 rounded-full [&>[data-slot=input]]:h-[30px] [&>[data-slot=input]]:leading-[30px]"
-                    }
-                    maxLength={many ? MAX_OWN_ANSWER_LENGTH : undefined}
-                    onChange={(event) => {
-                      setTyped(event.target.value);
+                        : "w-44 rounded-full [&>[data-slot=input]]:h-[30px] [&>[data-slot=input]]:leading-[30px]",
+                      maxLength: many ? MAX_OWN_ANSWER_LENGTH : undefined,
+                      onKeyDown: (event) => {
+                        if (event.key === "Escape") {
+                          event.stopPropagation();
+                          setAdding(null);
+                          setTyped("");
+                          setProblem("");
+                        }
+                      },
+                      placeholder: question.other_placeholder || "Your answer…",
+                    }}
+                    key={question.id}
+                    onChange={(value) => {
+                      setTyped(value);
                       setProblem("");
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        event.stopPropagation();
-                        setAdding(null);
-                        setTyped("");
-                        setProblem("");
-                      }
-                    }}
-                    placeholder={question.other_placeholder || "Your answer…"}
                     value={typed}
+                    wide={rows}
                   />
                   {problem ? (
                     <span className="text-destructive text-xs" id={`${question.id}-own-problem`} role="alert">
