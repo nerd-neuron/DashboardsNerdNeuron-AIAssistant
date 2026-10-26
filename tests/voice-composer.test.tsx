@@ -84,6 +84,16 @@ describe("voice mode", () => {
   });
 });
 
+describe("a dictation that stopped by itself", () => {
+  it("says why under the composer instead of going quiet", () => {
+    const before = live.current;
+    live.current = { ...live.current, state: "idle", listening: false, stopReason: "Voice lost its connection. What you said is kept — press the mic to go on." } as never;
+    mount();
+    expect(screen.getByRole("alert").textContent).toMatch(/lost its connection/);
+    live.current = before;
+  });
+});
+
 describe("dictation layout and motion", () => {
   it("floats the voice bar out of the flow, so opening it cannot move the text box", async () => {
     mount();

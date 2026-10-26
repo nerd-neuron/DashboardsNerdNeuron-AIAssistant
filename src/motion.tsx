@@ -73,8 +73,8 @@ export const MOTION_CSS = `
 [data-slot="assistant-voice-caption"][data-leaving] { opacity: 0; }
 [data-slot="assistant-composer"] button[aria-label="Send message"] { transition: opacity .2s ease, transform .2s cubic-bezier(.22,1,.36,1), background-color .15s ease; }
 [data-slot="assistant-composer"] button[aria-label="Send message"]:not(:disabled):active { transform: scale(.92); }
-[data-slot="assistant-composer"] .ada-mic { transition: background-color .15s ease; }
-[data-slot="assistant-composer"] .ada-mic[data-listening] { background-color: color-mix(in srgb, var(--color-red-500, #ef4444) 12%, transparent); }
+.ada-mic { transition: background-color .15s ease; }
+.ada-mic[data-listening] { background-color: color-mix(in srgb, var(--color-red-500, #ef4444) 12%, transparent); }
 /* A message's Copy and time: quiet until the bubble is hovered or focused; always there where there is no hover. */
 [data-ada-copy] { opacity: 0; transition: opacity .15s ease; }
 [data-ada-copy]:focus-within, [data-ada-copy][data-copied] { opacity: 1; }

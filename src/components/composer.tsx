@@ -1,16 +1,16 @@
 "use client";
 
-import { Button, ChatInput, Tooltip, TooltipPopup, TooltipTrigger, cn } from "@momentumworld/ui-react";
-import { MicIcon, PaperclipIcon, SquareIcon, XIcon } from "lucide-react";
+import { Button, ChatInput, cn } from "@momentumworld/ui-react";
+import { PaperclipIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
-import { useDictation } from "../hooks/use-dictation";
-import { useLiveDictation } from "../hooks/use-live-dictation";
 import { useLingering } from "../hooks/use-lingering";
+import { useVoiceInput } from "../hooks/use-voice-input";
 import { setFlight } from "../flight";
 import { LiveCaption } from "./live-caption";
 import { VoiceBar } from "./voice-bar";
+import { VoiceButton } from "./voice-button";
 import { CaptureChip } from "./capture-chip";
 import { TasksPill } from "./tasks-pill";
 
@@ -68,24 +68,13 @@ export function Composer({
     draftNow.current = next;
     setDraft(next);
   };
-  const browser = useDictation(put);
-  // Live dictation (the words typed as they are spoken, until the person stops) where the backend offers it;
-  // the browser's own recognition is the fallback when it does not.
-  const live = useLiveDictation(assistant.api, put);
-  const [liveFailed, setLiveFailed] = useState(false);
-  const useLive = live.supported && !liveFailed;
-  const dictation = useLive
-    ? { supported: true, listening: live.state !== "idle", stop: live.stop, start: () => void live.start() }
-    : browser;
-  const voiceOn = useLive && live.state !== "idle";
+  // Live dictation (the words typed as they are spoken, until the person stops) where the backend offers it; the
+  // browser's own recognition is the fallback when it does not. The same dictation every field in a card uses.
+  const dictation = useVoiceInput(put);
+  const useLive = dictation.live;
+  const voiceOn = useLive && dictation.state !== "idle";
   // The bar and the caption outlive the state by one exit animation, so stopping eases out instead of vanishing.
   const voiceShown = useLingering(voiceOn, VOICE_EXIT_MS);
-  useEffect(() => {
-    if (live.error && live.error !== "Allow the microphone to dictate.") {
-      setLiveFailed(true);
-      if (browser.supported) browser.start();
-    }
-  }, [live.error, browser]);
 
   useEffect(() => {
     if (focusSignal > 0) inputRef.current?.focus();
@@ -116,11 +105,11 @@ export function Composer({
         anchorBottom: anchor ? anchor.getBoundingClientRect().bottom : 0,
       });
     }
-    if (live.state !== "idle" || browser.listening) {
+    if (dictation.listening) {
       muted.current = true;
       setHeard("");
       before.current = "";
-      (useLive ? live.stop : browser.stop)();
+      dictation.stop();
     }
     const outgoing = files;
     const pointedAt = captures;
@@ -155,7 +144,7 @@ export function Composer({
             className="absolute inset-x-0 bottom-0 mb-1.5 rounded-xl bg-background"
             data-ada-voice-bar={voiceOn ? "open" : "closed"}
           >
-            <VoiceBar levelRef={live.levelRef} seconds={live.seconds} state={live.state} />
+            <VoiceBar levelRef={dictation.levelRef} seconds={dictation.seconds} state={dictation.state} />
           </div>
         ) : null}
       </div>
@@ -176,46 +165,21 @@ export function Composer({
         className={cn("bg-transparent p-0", sendBlockedReason && "[&_button[type=submit]]:opacity-50")}
         endAdornment={
           canDictate ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    aria-label={dictation.listening ? "Stop dictation" : "Dictate"}
-                    aria-pressed={dictation.listening}
-                    className="ada-mic"
-                    data-listening={dictation.listening ? "" : undefined}
-                    onClick={() => {
-                      if (dictation.listening) {
-                        dictation.stop();
-                      } else {
-                        muted.current = false;
-                        before.current = draft;
-                        said.current = "";
-                        written.current = draft;
-                        setHeard("");
-                        dictation.start();
-                      }
-                    }}
-                    size="icon-sm"
-                    type="button"
-                    variant="ghost"
-                  />
+            <VoiceButton
+              listening={dictation.listening}
+              onClick={() => {
+                if (dictation.listening) {
+                  dictation.stop();
+                } else {
+                  muted.current = false;
+                  before.current = draft;
+                  said.current = "";
+                  written.current = draft;
+                  setHeard("");
+                  dictation.start();
                 }
-              >
-                {/* One button, one place: the mic and the stop square cross-fade where they stand. The kit's Button
-                    gives every descendant svg `-mx-0.5` (to pull an inline icon toward its label), which on these
-                    absolutely placed icons slid them 2px left of centre — `mx-0!` takes it back. */}
-                <span className="relative block size-4 shrink-0" data-slot="assistant-mic-glyphs">
-                  <MicIcon aria-hidden className="ada-swap absolute inset-0 mx-0! size-4" data-on={dictation.listening ? undefined : ""} />
-                  <SquareIcon
-                    aria-hidden
-                    className="ada-swap absolute inset-0 mx-0! size-4 fill-current text-red-500"
-                    data-on={dictation.listening ? "" : undefined}
-                  />
-                </span>
-              </TooltipTrigger>
-              <TooltipPopup>{dictation.listening ? "Stop" : "Dictate"}</TooltipPopup>
-            </Tooltip>
+              }}
+            />
           ) : null
         }
         header={
@@ -277,9 +241,9 @@ export function Composer({
         value={draft}
       />
       {voiceShown ? <LiveCaption heard={heard} lead={before.current} leaving={!voiceOn} textarea={inputRef} /> : null}
-      {live.error && live.error === "Allow the microphone to dictate." ? (
-        <p className="mt-1.5 px-1 text-destructive text-xs" role="alert">
-          {live.error}
+      {!dictation.listening && dictation.problem ? (
+        <p className="mt-1.5 px-1 text-destructive text-xs" data-slot="assistant-voice-problem" role="alert">
+          {dictation.problem}
         </p>
       ) : null}
     </div>

@@ -1,9 +1,12 @@
 "use client";
 
 import { ChatReply } from "@momentumworld/ui-react";
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 
+import { useFieldDictation } from "../../hooks/use-field-dictation";
 import { useRotatingExample } from "../../hooks/use-rotating-example";
+import { FieldVoiceStatus } from "../field-voice-status";
+import { VoiceButton } from "../voice-button";
 import { prefersReducedMotion } from "../../motion";
 import { nearLimit, textAreaReady, textAreaSettings } from "../../text-area";
 import type { AssistantQuestion, TextAreaSpec } from "../../types";
@@ -66,6 +69,15 @@ export function TextAreaCard({ question, spec, value, onChange, alone, onSend, o
   useEffect(() => {
     if (!empty) setEverTyped(true);
   }, [empty]);
+
+  // Dictation into this field: the words go in at the caret, never sent; the person reads, edits, then Continues.
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const voice = useFieldDictation({
+    value,
+    onChange: (next) => onChange(next.slice(0, settings.maxChars)),
+    field: fieldRef,
+    disabled: answered || locked,
+  });
 
   if (answered) {
     return (
@@ -131,6 +143,7 @@ export function TextAreaCard({ question, spec, value, onChange, alone, onSend, o
             }}
             placeholder={examples[0] ?? "Your answer…"}
             readOnly={locked}
+            ref={fieldRef}
             rows={settings.minRows}
             value={value}
           />
@@ -153,8 +166,12 @@ export function TextAreaCard({ question, spec, value, onChange, alone, onSend, o
           Optional
         </span>
       ) : null}
+      <FieldVoiceStatus voice={voice} />
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2" data-ada-item="">
         <div className="flex min-w-0 items-center gap-3 text-muted-foreground text-xs">
+          {voice.supported ? (
+            <VoiceButton disabled={locked} label="Dictate your answer" listening={voice.listening} onClick={voice.toggle} />
+          ) : null}
           {nearLimit(value.length, settings.maxChars) ? (
             <span aria-live="polite" className={value.length >= settings.maxChars ? "text-destructive" : ""} data-slot="assistant-textarea-count" role="status">
               {value.length} / {settings.maxChars}
