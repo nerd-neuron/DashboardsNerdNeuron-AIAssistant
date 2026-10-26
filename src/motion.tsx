@@ -81,14 +81,35 @@ export const MOTION_CSS = `
 [data-slot="assistant-meta"] time { opacity: .75; }
 [data-ada-row]:hover [data-ada-copy], [data-ada-row]:focus-within [data-ada-copy] { opacity: 1; }
 @media (hover: none) { [data-ada-copy] { opacity: 1; } }
-/* A message the person has not noticed yet: a soft ring on its bubble and a pulsing dot on the pane's pill. */
-@keyframes ada-cue-ring { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent) } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent) } }
+/* A message the person has not noticed yet: a pulsing dot on the pane's pill, and a gold light around its frame
+   (its last card, else its bubble — \`useMessageAttention\`): it runs around twice, rests as a soft glow and fades.
+   Only transform and opacity move. The light is a conic square turning behind the frame, cut to a 2px ring by the
+   frame's own clip and an inner cover in the frame's colour; the glow is a ring of shadow whose opacity fades. */
 @keyframes ada-cue-ping { 0% { transform: scale(1); opacity: .6 } 80%, 100% { transform: scale(2.6); opacity: 0 } }
-[data-ada-new] [data-slot="chat-message-bubble"] { animation: ada-cue-ring 1.8s ease-in-out infinite; }
+@keyframes ada-attn-spin { from { transform: translate(-50%, -50%) rotate(0deg) } to { transform: translate(-50%, -50%) rotate(360deg) } }
+@keyframes ada-attn-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ada-attn-glow { 0% { opacity: 1 } 40% { opacity: .85 } 100% { opacity: 0 } }
 .ada-cue-ping { animation: ada-cue-ping 1.6s cubic-bezier(0,0,.2,1) infinite; }
+[data-ada-attention] { position: relative; isolation: isolate; }
+[data-ada-attention="sweep"] { overflow: clip; }
+[data-ada-attention="sweep"]::before {
+  content: ""; position: absolute; z-index: -2; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg 150deg, color-mix(in srgb, var(--brand, #c9a227) 25%, transparent) 240deg, var(--brand, #c9a227) 320deg, color-mix(in srgb, var(--brand, #c9a227) 60%, white) 350deg, transparent 360deg);
+  transform: translate(-50%, -50%); will-change: transform;
+  animation: ada-attn-spin 1.1s linear 2 both, ada-attn-in .25s ease-out both;
+}
+[data-ada-attention="sweep"]::after {
+  content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: inherit; background: inherit; pointer-events: none;
+}
+[data-ada-attention="glow"]::before, [data-ada-attention="still"]::before {
+  content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--brand, #c9a227), 0 0 18px 1px color-mix(in srgb, var(--brand, #c9a227) 35%, transparent);
+}
+[data-ada-attention="glow"]::before { animation: ada-attn-glow 3.2s ease-out both; will-change: opacity; }
+[data-ada-attention="still"]::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand, #c9a227) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) {
-  [data-ada-new] [data-slot="chat-message-bubble"], .ada-cue-ping { animation: none !important; }
-  [data-ada-new] [data-slot="chat-message-bubble"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
+  .ada-cue-ping { animation: none !important; }
+  [data-ada-attention]::before { animation: none !important; }
   .ada-w, .ada-note, .ada-rec { animation: none !important; }
   [data-slot="assistant-working"] [data-hint], [data-slot="assistant-working"] [data-sweep] { animation: none !important; }
   [data-slot="assistant-working"] [data-sweep] { width: 100%; opacity: .5; }

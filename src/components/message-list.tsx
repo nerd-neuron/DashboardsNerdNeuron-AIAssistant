@@ -230,9 +230,11 @@ function holdOf(message: AssistantMessage): number {
 /**
  * The longest the host may hold a message back (`holdMessage`), counted from when this page first saw it. The host
  * releases it itself (a dashboard holds Ada's next question while the tab it opened is built); this is only the net,
- * so a host that never says "now" can never hide a message for good.
+ * so a host that never says "now" can never hide a message for good. 20 s: a hand-off and two tabs built one after the
+ * other (a Club Founder's Your club, then Computer) take up to ~12 s on a slow machine, and the net must not cut the
+ * second build's message short.
  */
-export const HOST_HOLD_MAX_MS = 15_000;
+export const HOST_HOLD_MAX_MS = 20_000;
 
 /** Whether a message was made just now: only such a message is ever held — history never is. */
 function isLive(message: AssistantMessage, now: number): boolean {
