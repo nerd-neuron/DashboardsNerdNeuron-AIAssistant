@@ -56,7 +56,8 @@ function describes(question: AssistantQuestion): boolean {
 /**
  * The assistant's questions as options (the wiki's front-end rule: single choice, multi-select,
  * or a question card of 2–4 at once; recommended first; always "Other…"). A single one-choice
- * question answers on the tap; otherwise the person picks and presses Continue. "Other…" is a
+ * question answers on the tap — and, when it arrives with an option ticked, also shows Continue,
+ * which keeps that one; otherwise the person picks and presses Continue. "Other…" is a
  * dashed `+ Add` chip that opens an inline field and becomes a chip of their own words.
  *
  * Two or more questions sit side by side where there is room — the demo's question grid —
@@ -79,6 +80,10 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const [announce, setAnnounce] = useState("");
   const [sent, setSent] = useState(false);
   const single = block.questions.length === 1 && !block.questions[0].multi_select;
+  // A one-choice card that arrives with an option already ticked (the assistant's suggestion) still answers on the tap
+  // of another option, but keeping the suggestion needs a Continue: re-tapping the ticked option was the only way and
+  // nobody saw it (production QA, 2026-10-27, the theme card). Decided once, from what the card arrived with.
+  const [preTicked] = useState(() => single && (prefilled(block.questions)[block.questions[0].id]?.length ?? 0) > 0);
 
   // What is typed in the open "add your own" field and not yet entered with Enter: Continue takes it as a pick, so
   // it is never silently dropped (production QA, 2026-10-23). Trimmed, no duplicate of an option or an earlier entry,
@@ -410,9 +415,17 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
       <span aria-live="polite" className="sr-only" role="status">
         {announce}
       </span>
-      {!answered && !sent && !single ? (
+      {!answered && !sent && (!single || preTicked) ? (
         <div className="flex justify-end">
-          <ChatReply disabled={!ready || disabled} onClick={() => submit(collect(undefined, pending))} variant="primary">
+          <ChatReply
+            disabled={!ready || disabled}
+            onClick={() => {
+              // A one-choice card holds one answer: their own words, typed and not yet entered, replace the tick.
+              const own = single ? pending.others[block.questions[0].id] : "";
+              submit(own ? { [block.questions[0].id]: { selected: [], other: own } } : collect(undefined, pending));
+            }}
+            variant="primary"
+          >
             Continue
           </ChatReply>
         </div>
