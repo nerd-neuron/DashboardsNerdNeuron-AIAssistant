@@ -13,6 +13,7 @@ import { AssistantHeader } from "./assistant-header";
 import { CHROME_REACH, ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { useMessageAttention } from "../hooks/use-message-attention";
 import { type NewMessageCue, NewMessageBadge, useCuedMessageInView, useNewMessageCueClearing } from "./new-message-cue";
 import { AssistantTasksPanel } from "./tasks-panel";
 
@@ -136,6 +137,8 @@ export function AssistantPane({
   useNewMessageCueClearing(root, newMessageCue);
   const cued = newMessageCue?.messageId ?? null;
   const cueInView = useCuedMessageInView(root, cued);
+  // And a light running around its frame once it is drawn, so the eye goes to her, not the page.
+  useMessageAttention(root, cued);
   const showCue = () => {
     const node = root.current?.querySelector<HTMLElement>("[data-ada-new]");
     node?.scrollIntoView({ block: "center", behavior: "smooth" });

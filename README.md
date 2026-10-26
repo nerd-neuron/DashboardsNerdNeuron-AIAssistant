@@ -148,6 +148,11 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
 - **The view stays glued to the bottom** while the person is there (opening there instantly, no
   chasing scroll), stays put once they scroll up, and offers **Latest** when something new arrives.
 - The composer is never greyed out while she answers; Send waits for her turn to end.
+- **A message the person has not noticed** (`newMessageCue`, named by the host): a "New message" pill
+  while it is out of view, and once it is drawn a gold light runs twice around its frame — its last
+  card, else its bubble — then rests as a soft glow that fades within a few seconds
+  (`useMessageAttention`; transform and opacity only; a still ring under reduced motion). A message
+  the host holds back (`holdMessage`) is lit when it is shown. Any touch of the pane clears both.
 
 The **Tasks pill** above the composer opens `AssistantTasksPanel`: "For you" (the person can tick
 their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles. A
