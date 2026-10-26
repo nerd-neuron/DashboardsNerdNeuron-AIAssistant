@@ -314,7 +314,10 @@ export function MessageList({
   // Only once nothing is on its way: a turn in flight is an answer coming, not a silence.
   // Nor while the server holds the answer for the page to release (`answer_held`): "No answer yet — Ask again" there sent
   // "Let's start" a second time (production, 2026-10-25).
-  const unanswered = ready && !busy && !assistant.streaming && !assistant.answerHeld ? unansweredIndex(messages) : -1;
+  // Nor while the answer is here and held back on the page (`holdMessage`, `reveal_after_ms`): the person's Continue was
+  // answered, its answer waits for a tab's build, and "Ask again" there would send Continue twice (2026-10-26).
+  const unanswered =
+    ready && !busy && !assistant.streaming && !assistant.answerHeld && held.size === 0 ? unansweredIndex(messages) : -1;
   const entering = useEntrances(messages, ready, streaming, assistant.loads);
   const activity = streaming ? null : runningActivity(messages, assistant.config.describeTool);
   const finishedCalls = useMemo(
