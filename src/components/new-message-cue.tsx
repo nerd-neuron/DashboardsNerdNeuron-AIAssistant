@@ -99,8 +99,8 @@ export function NewMessageBadge({ onPress }: { onPress: () => void }) {
       type="button"
     >
       <span className="relative flex size-2" aria-hidden>
-        <span className="ada-cue-ping absolute inline-flex size-full rounded-full bg-primary opacity-60" />
-        <span className="relative inline-flex size-2 rounded-full bg-primary" />
+        <span className="ada-cue-ping absolute inline-flex size-full rounded-full bg-[var(--assistant-accent,var(--primary))] opacity-60" />
+        <span className="relative inline-flex size-2 rounded-full bg-[var(--assistant-accent,var(--primary))]" />
       </span>
       <BellDotIcon aria-hidden className="size-3.5" />
       New message

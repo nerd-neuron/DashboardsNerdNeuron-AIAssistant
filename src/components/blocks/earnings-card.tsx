@@ -4,6 +4,13 @@ import type { CardReply, EarningsBlock } from "../../types";
 import { CardReplies } from "./card-replies";
 import { AmountStrip, CardShell, CheckList } from "./card-shell";
 
+// The picked column wears the assistant's accent (`src/theme.ts`); each falls back to the kit token it was before.
+const ACCENT_BORDER = "border-[var(--assistant-accent,var(--primary))]";
+const ACCENT_BG = "bg-[var(--assistant-accent,var(--primary))]";
+const ACCENT_TEXT = "text-[var(--assistant-accent-foreground,var(--primary-foreground))]";
+const ACCENT_TEXT_SOFT = "text-[color-mix(in_oklab,var(--assistant-accent-foreground,var(--primary-foreground))_80%,transparent)]";
+const HIGHLIGHT_TEXT = "text-[var(--assistant-highlight,var(--brand))]";
+
 export interface EarningsCardProps {
   block: EarningsBlock;
   onReply: (reply: CardReply) => void;
@@ -38,25 +45,25 @@ export function EarningsCard({ block, onReply, settled, disabled }: EarningsCard
           {block.compare.map((column) => (
             <div
               className={`flex flex-col items-center rounded-xl border px-2 py-2.5 text-center sm:px-3 ${
-                column.picked ? "border-primary bg-primary text-primary-foreground" : "border-border"
+                column.picked ? `${ACCENT_BORDER} ${ACCENT_BG} ${ACCENT_TEXT}` : "border-border"
               }`}
               data-picked={column.picked ? "" : undefined}
               key={column.label}
             >
               <p
                 className={`text-balance font-medium text-[11px] uppercase tracking-wider ${
-                  column.picked ? "text-brand" : "text-muted-foreground"
+                  column.picked ? HIGHLIGHT_TEXT : "text-muted-foreground"
                 }`}
               >
                 {column.label}
               </p>
-              <p className={`font-serif text-xl tracking-tight sm:text-2xl ${column.picked ? "text-primary-foreground" : "text-foreground"}`}>
+              <p className={`font-serif text-xl tracking-tight sm:text-2xl ${column.picked ? ACCENT_TEXT : "text-foreground"}`}>
                 {column.value}
               </p>
               {column.caption ? (
                 <p
                   className={`text-balance text-[11px] leading-snug sm:text-xs ${
-                    column.picked ? "text-primary-foreground/80" : "text-muted-foreground"
+                    column.picked ? ACCENT_TEXT_SOFT : "text-muted-foreground"
                   }`}
                 >
                   {column.caption}
@@ -65,7 +72,7 @@ export function EarningsCard({ block, onReply, settled, disabled }: EarningsCard
               {column.rooms ? (
                 <p
                   className={`mt-1 font-medium text-[11px] uppercase tracking-wider ${
-                    column.picked ? "text-brand" : "text-foreground"
+                    column.picked ? HIGHLIGHT_TEXT : "text-foreground"
                   }`}
                   data-slot="assistant-earnings-rooms"
                 >

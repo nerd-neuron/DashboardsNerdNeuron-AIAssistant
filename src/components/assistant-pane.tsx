@@ -7,6 +7,7 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState, 
 import { useAssistant } from "../context";
 import type { AssistantMessage } from "../types";
 import { AssistantMotionStyles } from "../motion";
+import { type AssistantTheme, assistantThemeVariables } from "../theme";
 import { ApprovalCard } from "./blocks/approval-card";
 import { humanToolName } from "./message-view";
 import { AssistantHeader } from "./assistant-header";
@@ -57,6 +58,12 @@ export interface AssistantPaneProps {
    * and the draft stays. Cleared, the note goes and Send works again. The dashboard sets it while a tab is being built.
    */
   sendBlockedReason?: string | null;
+  /**
+   * The brand's colours for this pane (`AssistantTheme`), set as `--assistant-*` variables on it. Unset, the pane reads
+   * whatever the page sets (or the kit's tokens). The Tasks panel opens outside the pane, so a host serving several
+   * brands sets the variables on `:root` instead (`assistantThemeCss`) and passes nothing here.
+   */
+  theme?: AssistantTheme;
 }
 
 /**
@@ -125,6 +132,7 @@ export function AssistantPane({
   holdMessage,
   holdStreaming = false,
   sendBlockedReason = null,
+  theme,
 }: AssistantPaneProps) {
   const assistant = useAssistant();
   const { approvals, busy, error, config } = assistant;
@@ -153,7 +161,7 @@ export function AssistantPane({
       data-slot="assistant-pane"
       data-variant={variant}
       role="region"
-      style={chrome.style}
+      style={theme ? ({ ...assistantThemeVariables(theme), ...chrome.style } as CSSProperties) : chrome.style}
     >
       <AssistantMotionStyles />
       {cued && !cueInView ? <NewMessageBadge onPress={showCue} /> : null}

@@ -77,7 +77,7 @@ function TaskRow({ task, now, onDone, onLook }: { task: AssistantTask; now: numb
             </p>
             {percent !== null ? (
               <div aria-hidden className="mt-1 h-1 w-full overflow-hidden rounded-full bg-secondary">
-                <div className="h-full rounded-full bg-primary transition-[width] duration-1000" style={{ width: `${percent}%` }} />
+                <div className="h-full rounded-full bg-[var(--assistant-accent,var(--primary))] transition-[width] duration-1000" style={{ width: `${percent}%` }} />
               </div>
             ) : null}
           </div>
@@ -144,7 +144,7 @@ export function AssistantTasksPanel() {
             {tiles.map((tile) => (
               <button
                 aria-pressed={filter === tile.key}
-                className="flex cursor-pointer flex-col items-start rounded-xl border border-border px-3 py-2 text-left transition-colors hover:bg-accent aria-pressed:border-primary aria-pressed:bg-accent"
+                className="flex cursor-pointer flex-col items-start rounded-xl border border-border px-3 py-2 text-left transition-colors hover:bg-accent aria-pressed:border-[var(--assistant-accent,var(--primary))] aria-pressed:bg-accent"
                 key={tile.key}
                 onClick={() => setFilter(filter === tile.key ? "all" : tile.key)}
                 type="button"

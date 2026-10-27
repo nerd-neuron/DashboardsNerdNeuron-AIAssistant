@@ -24,7 +24,7 @@ export const TEXT_AREA_CSS = `
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .dark .ta-frame, [data-theme="dark"] .ta-frame { background: color-mix(in oklab, var(--input) 32%, transparent); }
-.ta-frame:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 24%, transparent); }
+.ta-frame:focus-within { border-color: var(--assistant-focus, var(--ring)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--assistant-focus, var(--ring)) 24%, transparent); }
 .ta-frame[data-locked="true"] { opacity: .72; }
 .ta-stack { position: relative; }
 /* The hidden mirrors: the typed text and every example, one grid cell, so the field is as tall as the tallest. */

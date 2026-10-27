@@ -30,7 +30,7 @@ export function TasksPill() {
       <ListChecksIcon aria-hidden className="size-3.5 text-muted-foreground" />
       <span>Tasks</span>
       {waiting ? (
-        <span className="min-w-4 rounded-full bg-primary px-1.5 text-center text-[10px] text-primary-foreground tabular-nums">
+        <span className="min-w-4 rounded-full bg-[var(--assistant-accent,var(--primary))] px-1.5 text-center text-[10px] text-[var(--assistant-accent-foreground,var(--primary-foreground))] tabular-nums">
           {waiting}
         </span>
       ) : null}

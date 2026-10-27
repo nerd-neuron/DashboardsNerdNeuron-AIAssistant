@@ -173,6 +173,28 @@ track taken by another app (a Meet call) is asked for again and a dropped socket
 every word; it stops by itself only after `MAX_DICTATION_SECONDS` (5 minutes) or when that recovery
 fails, and then says why under the field. `config.dictation: false` turns all of it off.
 
+## Theming (one assistant, several brands)
+
+Every colour that carries a brand reads a CSS variable the library owns, and each falls back to the kit token it
+used before — so a host that sets nothing looks exactly as it always did.
+
+| Variable | Used for | Default |
+|---|---|---|
+| `--assistant-accent` | badges, task progress, the new-message dot, a picked column, the SMS phone frame | `--primary` |
+| `--assistant-accent-foreground` | text on the accent | `--primary-foreground` |
+| `--assistant-bubble-user` / `-foreground` | the person's own bubble | the accent |
+| `--assistant-link` | links in answers | the accent |
+| `--assistant-attention` | the light around an unnoticed message; the signing line's light | `--brand` |
+| `--assistant-highlight` | a picked column's label | `--brand` |
+| `--assistant-focus` | the composer's and text cards' focus ring | `--ring` |
+| `--assistant-thinking` | the bright band of the "thinking…" shimmer | `--foreground` |
+
+Set them on `:root` (light and dark values under your own selectors) — the Tasks panel opens outside the pane, so
+`:root` is the place for a whole-page brand. `@momentumworld/assistant-react/theme` is React-free and safe in server
+code: `assistantThemeCss(selector, theme)` writes the rule, `assistantThemeVariables(theme)` gives the map. For one
+pane alone, pass `<AssistantPane theme={…} />`. Not themable on purpose: the thinking orb (greyscale ink on a canvas),
+the recording red and the copied tick's green (signals, not brand); neutral surfaces follow the kit's tokens.
+
 ## Endpoints
 
 All under `/agent-mode/`, with `?client_id=` and `Authorization: Bearer <token>`:

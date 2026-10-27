@@ -26,6 +26,14 @@ export { answerText, QuestionCard } from "./components/blocks/question-card";
 export { ChecklistResult, DocumentResult, TableResult } from "./components/blocks/result-blocks";
 export { AssistantHeader } from "./components/assistant-header";
 export { AssistantPane, type AssistantPaneProps } from "./components/assistant-pane";
+export {
+  ASSISTANT_THEME_VARIABLES,
+  type AssistantTheme,
+  type AssistantThemeVariable,
+  assistantThemeCss,
+  assistantThemeVariables,
+  THEME_CSS,
+} from "./theme";
 export { Composer } from "./components/composer";
 export { CaptureChip } from "./components/capture-chip";
 export { RegionCapture } from "./components/region-capture";
