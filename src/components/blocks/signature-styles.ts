@@ -11,7 +11,7 @@
 export const SIGNATURE_CSS = `
 [data-slot="assistant-signature"] {
   --sig-ink: color-mix(in oklab, var(--foreground) 86%, var(--primary) 14%);
-  --sig-light: var(--brand, var(--primary));
+  --sig-light: var(--assistant-attention, var(--brand, var(--primary)));
   --sig-ok: var(--success, var(--primary));
   --sig-hand: var(--ada-signature-font, "La Belle Aurore"), "Segoe Script", "Snell Roundhand", "Bradley Hand", "Lucida Handwriting", cursive;
   --sig-ease: cubic-bezier(.22, 1, .36, 1);

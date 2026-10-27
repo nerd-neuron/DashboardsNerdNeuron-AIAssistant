@@ -25,12 +25,12 @@ export function SmsCard({ block, onReply, settled, disabled }: SmsCardProps) {
   const isCountryClub = /^\s*country\s*club\s*$/i.test(block.sender ?? "");
   return (
     <CardShell slot="assistant-sms">
-      <div className="mx-auto flex w-full max-w-xs flex-col rounded-[1.75rem] border-[6px] border-primary bg-background p-3" data-slot="assistant-sms-phone">
+      <div className="mx-auto flex w-full max-w-xs flex-col rounded-[1.75rem] border-[6px] border-[var(--assistant-accent,var(--primary))] bg-background p-3" data-slot="assistant-sms-phone">
         <div className="flex flex-col items-center border-border border-b pb-2.5 text-center" data-slot="assistant-sms-from">
           {isCountryClub ? (
             <img alt="Country Club" className="mb-1.5 h-8 w-auto dark:invert" data-slot="assistant-sms-logo" src="/branding/LogoType.svg" />
           ) : (
-            <span aria-hidden className="mb-1.5 flex size-9 items-center justify-center rounded-full bg-primary font-serif text-base text-primary-foreground">
+            <span aria-hidden className="mb-1.5 flex size-9 items-center justify-center rounded-full bg-[var(--assistant-accent,var(--primary))] font-serif text-base text-[var(--assistant-accent-foreground,var(--primary-foreground))]">
               {initial ?? <MessageCircleIcon className="size-4" />}
             </span>
           )}

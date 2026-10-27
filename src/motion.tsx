@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { THEME_CSS } from "./theme";
 
 /**
  * How the conversation moves. One small stylesheet the pane renders once — so the library
@@ -34,7 +35,7 @@ export const MOTION_CSS = `
 [data-ada-latest] { animation: ada-fade .2s ease-out both; }
 @keyframes ada-shimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
 .ada-shimmer {
-  background: linear-gradient(90deg, var(--muted-foreground) 0%, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%, var(--muted-foreground) 100%);
+  background: linear-gradient(90deg, var(--muted-foreground) 0%, var(--muted-foreground) 35%, var(--assistant-thinking, var(--foreground)) 50%, var(--muted-foreground) 65%, var(--muted-foreground) 100%);
   background-size: 250% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: ada-shimmer 1.8s linear infinite, ada-fade .26s cubic-bezier(.22,1,.36,1) both;
@@ -94,7 +95,7 @@ export const MOTION_CSS = `
 [data-ada-attention="sweep"] { overflow: clip; }
 [data-ada-attention="sweep"]::before {
   content: ""; position: absolute; z-index: -2; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0deg 150deg, color-mix(in srgb, var(--brand, #c9a227) 25%, transparent) 240deg, var(--brand, #c9a227) 320deg, color-mix(in srgb, var(--brand, #c9a227) 60%, white) 350deg, transparent 360deg);
+  background: conic-gradient(from 0deg, transparent 0deg 150deg, color-mix(in srgb, var(--assistant-attention, var(--brand, #c9a227)) 25%, transparent) 240deg, var(--assistant-attention, var(--brand, #c9a227)) 320deg, color-mix(in srgb, var(--assistant-attention, var(--brand, #c9a227)) 60%, white) 350deg, transparent 360deg);
   transform: translate(-50%, -50%); will-change: transform;
   animation: ada-attn-spin 1.1s linear 2 both, ada-attn-in .25s ease-out both;
 }
@@ -103,10 +104,10 @@ export const MOTION_CSS = `
 }
 [data-ada-attention="glow"]::before, [data-ada-attention="still"]::before {
   content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: 0 0 0 2px var(--brand, #c9a227), 0 0 18px 1px color-mix(in srgb, var(--brand, #c9a227) 35%, transparent);
+  box-shadow: 0 0 0 2px var(--assistant-attention, var(--brand, #c9a227)), 0 0 18px 1px color-mix(in srgb, var(--assistant-attention, var(--brand, #c9a227)) 35%, transparent);
 }
 [data-ada-attention="glow"]::before { animation: ada-attn-glow 3.2s ease-out both; will-change: opacity; }
-[data-ada-attention="still"]::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand, #c9a227) 60%, transparent); }
+[data-ada-attention="still"]::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--assistant-attention, var(--brand, #c9a227)) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   .ada-cue-ping { animation: none !important; }
   [data-ada-attention]::before { animation: none !important; }
@@ -123,7 +124,12 @@ export const MOTION_CSS = `
 `;
 
 export function AssistantMotionStyles() {
-  return <style data-assistant-motion="">{MOTION_CSS}</style>;
+  return (
+    <>
+      <style data-assistant-motion="">{MOTION_CSS}</style>
+      <style data-assistant-theme="">{THEME_CSS}</style>
+    </>
+  );
 }
 
 export function prefersReducedMotion(): boolean {

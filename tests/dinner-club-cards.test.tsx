@@ -274,7 +274,8 @@ describe("the plan: earnings with no single amount", () => {
     const picked = document.querySelectorAll<HTMLElement>("[data-picked]");
     expect(picked.length).toBe(1);
     // Emphasised as the tab draws it — a dark card — never a picker's selected ring: nothing here is tapped.
-    expect(picked[0].className).toContain("bg-primary");
+    // (the assistant's accent, which is the kit's primary unless a brand sets --assistant-accent)
+    expect(picked[0].className).toContain("bg-[var(--assistant-accent,var(--primary))]");
     expect(picked[0].className).not.toContain("ring-");
     expect(picked[0].closest("button")).toBeNull();
     // The eyebrow and each case's caption balance their lines, so no word is left alone on a phone.
