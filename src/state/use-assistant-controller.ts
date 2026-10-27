@@ -79,7 +79,9 @@ export function hasOpenTextCard(messages: AssistantMessage[]): boolean {
   const last = messages[messages.length - 1];
   if (!last || last.role !== "assistant") return false;
   return (last.blocks ?? []).some((block) => {
-    const shape = block as { type?: string; replies?: { primary?: { label?: string } | null } | null };
+    const shape = block as { type?: string; state?: string; replies?: { primary?: { label?: string } | null } | null };
+    // A "working" card (the wait for the founders) is rewritten in place by the server when its answer lands.
+    if (shape.type === "working") return shape.state === "working";
     return shape.type === "sms" && Boolean(shape.replies?.primary?.label);
   });
 }
