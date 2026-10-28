@@ -14,6 +14,7 @@ import {
 
 import { useAppNavigate } from "../../hooks/use-app-navigate";
 import type { LinkBlock } from "../../types";
+import { ACCENT_BG, HIGHLIGHT_TEXT } from "./accent-classes";
 import { appPath, safeUrl } from "./card-shell";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -53,7 +54,7 @@ export function LinkCard({ block }: LinkCardProps) {
         size="sm"
         variant="outline"
       >
-        <ItemMedia className="size-11 rounded-xl bg-primary text-brand [&_svg]:size-5">
+        <ItemMedia className={`size-11 rounded-xl ${ACCENT_BG} ${HIGHLIGHT_TEXT} [&_svg]:size-5`}>
           <Icon aria-hidden />
         </ItemMedia>
         <ItemContent className="min-w-0 gap-0.5">

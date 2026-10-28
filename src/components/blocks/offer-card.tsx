@@ -1,6 +1,7 @@
 "use client";
 
 import type { CardReply, OfferBlock } from "../../types";
+import { ACCENT_BG, ON_ACCENT, ON_ACCENT_80 } from "./accent-classes";
 import { CardReplies } from "./card-replies";
 import { AmountStrip, CardShell, CheckList, PersonLine } from "./card-shell";
 
@@ -24,9 +25,9 @@ export function OfferCard({ block, onReply, settled, disabled }: OfferCardProps)
           <PersonLine person={block.host} />
         </div>
       ) : null}
-      <div className="rounded-xl bg-primary px-4 py-3 text-primary-foreground" data-slot="assistant-offer-band">
+      <div className={`rounded-xl ${ACCENT_BG} px-4 py-3 ${ON_ACCENT}`} data-slot="assistant-offer-band">
         <p className="text-balance font-serif text-lg leading-snug">{block.headline}</p>
-        {block.detail ? <p className="mt-0.5 text-pretty text-primary-foreground/80 text-xs">{block.detail}</p> : null}
+        {block.detail ? <p className={`mt-0.5 text-pretty ${ON_ACCENT_80} text-xs`}>{block.detail}</p> : null}
       </div>
       <CheckList items={block.includes} />
       {block.costs?.length ? <AmountStrip items={block.costs} /> : null}

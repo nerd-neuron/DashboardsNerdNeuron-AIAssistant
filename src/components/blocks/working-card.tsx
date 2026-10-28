@@ -4,6 +4,7 @@ import { ThinkingOrb } from "@momentumworld/ui-react";
 import { CircleCheckIcon, RotateCcwIcon } from "lucide-react";
 
 import type { CardReply, WorkingBlock } from "../../types";
+import { ACCENT_BG, HIGHLIGHT_TEXT } from "./accent-classes";
 import { CardReplies } from "./card-replies";
 
 export interface WorkingCardProps {
@@ -47,7 +48,7 @@ export function WorkingCard({ block, onReply, settled, disabled }: WorkingCardPr
       <div className="flex items-center gap-3">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
-            retry ? "bg-primary text-brand" : "border border-border bg-background"
+            retry ? `${ACCENT_BG} ${HIGHLIGHT_TEXT}` : "border border-border bg-background"
           }`}
         >
           {retry ? (

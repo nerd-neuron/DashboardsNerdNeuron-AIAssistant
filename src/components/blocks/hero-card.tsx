@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@momentumworld/ui-react";
 
 import type { CardReply, HeroBlock } from "../../types";
 import { CardReplies } from "./card-replies";
+import { ACCENT_BG, ACCENT_BG_80, HIGHLIGHT_TEXT, ON_ACCENT, ON_ACCENT_60, ON_ACCENT_70, ON_ACCENT_85, ON_ACCENT_BG_10 } from "./accent-classes";
 import { CardShell, CheckMark, initialsOf } from "./card-shell";
 
 export interface HeroCardProps {
@@ -17,16 +18,20 @@ export interface HeroCardProps {
 function Portrait({ person }: { person: NonNullable<HeroBlock["person"]> }) {
   return (
     <div className="relative h-48 shrink-0 @xs:h-auto @xs:min-h-52 @xs:w-32 @sm:w-40" data-slot="assistant-hero-portrait">
-      <Avatar className="absolute inset-0 size-full rounded-none bg-primary-foreground/10">
+      <Avatar className={`absolute inset-0 size-full rounded-none ${ON_ACCENT_BG_10}`}>
         {person.avatar_url ? <AvatarImage alt={person.name} className="object-[center_25%]" src={person.avatar_url} /> : null}
-        <AvatarFallback className="bg-transparent pb-10 font-serif text-4xl text-primary-foreground/70">{initialsOf(person.name)}</AvatarFallback>
+        <AvatarFallback className={`bg-transparent pb-10 font-serif text-4xl ${ON_ACCENT_70}`}>{initialsOf(person.name)}</AvatarFallback>
       </Avatar>
       {/* The chip may grow to the photo's width (never past it). The label stays on ONE line and is never cut: on the
           narrow side-by-side portrait it gets less padding and tighter tracking so "CLUB FOUNDER" fits (it read "CLUB FOUND…"). */}
-      <div className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] rounded-lg bg-primary/80 px-2 py-1.5 backdrop-blur-sm @sm:bottom-2 @sm:left-2 @sm:max-w-[calc(100%-1rem)] @sm:px-2.5">
+      <div
+        className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] rounded-lg ${ACCENT_BG_80} px-2 py-1.5 backdrop-blur-sm @sm:bottom-2 @sm:left-2 @sm:max-w-[calc(100%-1rem)] @sm:px-2.5`}
+      >
         {/* Up to two lines: her own name, on the card about her name, was cut to "Test Maya Found…" (2026-10-18). */}
-        <p className="line-clamp-2 break-words font-serif text-primary-foreground text-sm leading-snug">{person.name}</p>
-        {person.caption ? <p className="whitespace-nowrap font-medium text-[10px] text-brand uppercase tracking-wide @sm:tracking-wider">{person.caption}</p> : null}
+        <p className={`line-clamp-2 break-words font-serif ${ON_ACCENT} text-sm leading-snug`}>{person.name}</p>
+        {person.caption ? (
+          <p className={`whitespace-nowrap font-medium text-[10px] ${HIGHLIGHT_TEXT} uppercase tracking-wide @sm:tracking-wider`}>{person.caption}</p>
+        ) : null}
       </div>
     </div>
   );
@@ -34,33 +39,34 @@ function Portrait({ person }: { person: NonNullable<HeroBlock["person"]> }) {
 
 /**
  * The opening of a flow — the dinner club's "Your name on the door": the person it is for, large, beside what it
- * promises, on the dark band the offer card's dinner sits on. Gold is the kit's `brand`, which is made for exactly
- * that inverted surface. Side by side down to a phone's width, as the design has it; only a narrower pane puts the
- * portrait above the words.
+ * promises, on the dark band the offer card's dinner sits on. The band is the assistant's accent and its gold is the
+ * highlight (`src/theme.ts`): with no theme, the kit's `primary` and `brand`, which are made for exactly that inverted
+ * surface; a brand whose primary IS its accent colour sets its own pair. Side by side down to a phone's width, as the
+ * design has it; only a narrower pane puts the portrait above the words.
  */
 export function HeroCard({ block, onReply, settled, disabled }: HeroCardProps) {
   const points = (block.points ?? []).filter(Boolean);
   return (
     <CardShell slot="assistant-hero">
       <div className="@container">
-        <div className="flex flex-col overflow-hidden rounded-xl bg-primary text-primary-foreground @xs:flex-row" data-slot="assistant-hero-band">
+        <div className={`flex flex-col overflow-hidden rounded-xl ${ACCENT_BG} ${ON_ACCENT} @xs:flex-row`} data-slot="assistant-hero-band">
           {block.person?.name ? <Portrait person={block.person} /> : null}
           <div className="flex min-w-0 flex-1 flex-col gap-3 p-4 @sm:p-5">
-            {block.kicker ? <p className="text-balance font-medium text-[11px] text-brand uppercase tracking-wider">{block.kicker}</p> : null}
+            {block.kicker ? <p className={`text-balance font-medium text-[11px] ${HIGHLIGHT_TEXT} uppercase tracking-wider`}>{block.kicker}</p> : null}
             {/* Balanced, so a phone breaks "Your name / on the door." rather than leaving "door." alone on a line. */}
             <h3 className="whitespace-pre-line text-balance font-serif text-xl leading-snug @md:text-2xl">{block.headline}</h3>
             {points.length ? (
               <ul className="flex flex-col gap-1.5" data-slot="assistant-hero-points">
                 {points.map((point) => (
-                  <li className="flex items-start gap-2 text-primary-foreground/85 text-sm" key={point}>
-                    <CheckMark className="mt-0.5 size-4 shrink-0 text-brand" />
+                  <li className={`flex items-start gap-2 ${ON_ACCENT_85} text-sm`} key={point}>
+                    <CheckMark className={`mt-0.5 size-4 shrink-0 ${HIGHLIGHT_TEXT}`} />
                     <span className="min-w-0 text-pretty">{point}</span>
                   </li>
                 ))}
               </ul>
             ) : null}
             {block.footer ? (
-              <p className="mt-auto text-primary-foreground/60 text-xs" data-slot="assistant-hero-footer">
+              <p className={`mt-auto ${ON_ACCENT_60} text-xs`} data-slot="assistant-hero-footer">
                 {block.footer}
               </p>
             ) : null}

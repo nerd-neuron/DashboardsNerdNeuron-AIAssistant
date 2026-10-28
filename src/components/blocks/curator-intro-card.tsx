@@ -3,6 +3,7 @@
 import { Badge } from "@momentumworld/ui-react";
 import { ArrowRight, Check, MessageSquare, PenLine, Users } from "lucide-react";
 import type { CardReply, CuratorIntroBlock } from "../../types";
+import { ACCENT_BG, ON_ACCENT } from "./accent-classes";
 import { CardReplies } from "./card-replies";
 import { CardShell } from "./card-shell";
 
@@ -55,7 +56,7 @@ export function CuratorIntroCard({ block, onReply, settled, disabled }: CuratorI
           <div className="last:text-right" key={point.value}><p className="font-serif text-xl">{point.value}</p><p className="text-[10px] text-muted-foreground">{point.caption}</p></div>
         ))}</div></div> : null}
         {block.note ? <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{block.note}</p> : null}
-        {block.footer ? <p className={`mt-3 flex items-start gap-2 text-xs font-semibold ${block.step === "brand" ? "rounded-xl bg-primary p-4 text-primary-foreground" : ""}`}><Check aria-hidden className="size-4 shrink-0" />{block.footer}</p> : null}
+        {block.footer ? <p className={`mt-3 flex items-start gap-2 text-xs font-semibold ${block.step === "brand" ? `rounded-xl ${ACCENT_BG} p-4 ${ON_ACCENT}` : ""}`}><Check aria-hidden className="size-4 shrink-0" />{block.footer}</p> : null}
       </div>
       <CardReplies disabled={disabled} onReply={onReply} replies={block.replies} settled={settled} />
     </CardShell>
