@@ -6,6 +6,18 @@ import { useId, useRef, useState } from "react";
 
 import { useOptionalAssistant } from "../../context";
 import {
+  ACCENT_BG,
+  ACCENT_BG_6,
+  ACCENT_BG_10,
+  ACCENT_BORDER,
+  ACCENT_BORDER_HOVER_24,
+  ACCENT_BORDER_HOVER_32,
+  ACCENT_RING,
+  ACCENT_TEXT,
+  ON_ACCENT,
+  ON_ACCENT_BG,
+} from "./accent-classes";
+import {
   type AssistantQuestion,
   MAX_OWN_ANSWER_LENGTH,
   MAX_OWN_ANSWERS,
@@ -338,8 +350,8 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                 <button
                   className={
                     rows
-                      ? "flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-border border-dashed px-3.5 py-2.5 text-left text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-                      : "inline-flex cursor-pointer items-center gap-1 rounded-full border border-border border-dashed px-3 py-1.5 text-muted-foreground text-sm transition-colors hover:border-primary/24 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+                      ? `flex w-full cursor-pointer items-center gap-1.5 rounded-xl border border-border border-dashed px-3.5 py-2.5 text-left text-muted-foreground text-sm transition-colors ${ACCENT_BORDER_HOVER_24} hover:text-foreground disabled:pointer-events-none disabled:opacity-50`
+                      : `inline-flex cursor-pointer items-center gap-1 rounded-full border border-border border-dashed px-3 py-1.5 text-muted-foreground text-sm transition-colors ${ACCENT_BORDER_HOVER_24} hover:text-foreground disabled:pointer-events-none disabled:opacity-50`
                   }
                   data-ada-item=""
                   disabled={disabled}
@@ -467,7 +479,7 @@ function OptionRow({
       aria-labelledby={`${id}-label`}
       aria-pressed={selected}
       className={`grid w-full cursor-pointer grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-3 rounded-xl border px-3.5 py-2.5 text-left transition-[background-color,border-color,box-shadow] duration-150 disabled:pointer-events-none disabled:opacity-60 ${
-        selected ? "border-primary bg-primary/6 ring-1 ring-primary" : "border-border bg-background hover:border-primary/32 hover:bg-accent/40"
+        selected ? `${ACCENT_BORDER} ${ACCENT_BG_6} ring-1 ${ACCENT_RING}` : `border-border bg-background ${ACCENT_BORDER_HOVER_32} hover:bg-accent/40`
       }`}
       data-selected={selected ? "" : undefined}
       data-ada-item=""
@@ -479,10 +491,10 @@ function OptionRow({
       <span
         aria-hidden
         className={`mt-0.5 flex size-4.5 items-center justify-center border-[1.5px] ${multiple ? "rounded-[5px]" : "rounded-full"} ${
-          selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+          selected ? `${ACCENT_BORDER} ${ACCENT_BG} ${ON_ACCENT}` : "border-border bg-background"
         }`}
       >
-        {selected ? multiple ? <CheckIcon className="size-3" strokeWidth={3} /> : <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+        {selected ? multiple ? <CheckIcon className="size-3" strokeWidth={3} /> : <span className={`size-1.5 rounded-full ${ON_ACCENT_BG}`} /> : null}
       </span>
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-2 text-balance font-semibold text-foreground text-sm leading-snug">
@@ -491,7 +503,7 @@ function OptionRow({
             {option.label}
           </span>
           {option.recommended ? (
-            <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-[10px] text-primary uppercase tracking-wider" id={`${id}-recommended`}>
+            <span className={`rounded-full ${ACCENT_BG_10} px-1.5 py-px font-medium text-[10px] ${ACCENT_TEXT} uppercase tracking-wider`} id={`${id}-recommended`}>
               Recommended
             </span>
           ) : null}

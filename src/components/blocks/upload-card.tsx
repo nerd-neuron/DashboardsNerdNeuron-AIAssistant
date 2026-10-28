@@ -4,6 +4,7 @@ import { UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import type { CardReply, UploadBlock } from "../../types";
+import { ACCENT_TEXT } from "./accent-classes";
 import { CardReplies } from "./card-replies";
 import { CardShell, CheckList } from "./card-shell";
 
@@ -52,7 +53,7 @@ export function UploadCard({ block, onFiles, onReply, settled, disabled }: Uploa
           }}
           type="button"
         >
-          <UploadIcon aria-hidden className="size-6 text-primary" />
+          <UploadIcon aria-hidden className={`size-6 ${ACCENT_TEXT}`} />
           <span className="text-balance font-semibold text-foreground text-sm">{block.title}</span>
           {block.hint ? <span className="text-pretty text-muted-foreground text-xs">{block.hint}</span> : null}
           <span className="mt-1 rounded-full border border-border bg-background px-3 py-1 text-foreground text-xs">Choose a file</span>

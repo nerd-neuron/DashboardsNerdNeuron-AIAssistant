@@ -7,6 +7,7 @@ import { Avatar } from "@momentumworld/ui-react";
 import { ExternalLinkIcon } from "lucide-react";
 
 import type { CardLink as CardLinkShape, CardPerson } from "../../types";
+import { ACCENT_TEXT, LINK_TEXT } from "./accent-classes";
 
 /** Only web pages open from a card: anything else (javascript:, data:) is drawn as plain text. */
 export function safeUrl(url: string | undefined | null): string | null {
@@ -65,7 +66,7 @@ export function Linkified({ text }: { text: string }) {
         const href = index % 2 === 1 ? safeUrl(part) : null;
         return href ? (
           <a
-            className="break-all font-medium text-primary underline underline-offset-2"
+            className={`break-all font-medium ${LINK_TEXT} underline underline-offset-2`}
             href={href}
             // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string, in order
             key={index}
@@ -100,7 +101,7 @@ export function CardShell({
       {label || note ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           {label ? (
-            <span className="text-balance font-medium text-[11px] text-primary uppercase tracking-wider" data-slot="assistant-card-label">
+            <span className={`text-balance font-medium text-[11px] ${ACCENT_TEXT} uppercase tracking-wider`} data-slot="assistant-card-label">
               {label}
             </span>
           ) : null}
@@ -179,7 +180,7 @@ export function CheckList({ items }: { items?: { title: string; text?: string }[
     <ul className="flex flex-col gap-1.5" data-slot="assistant-card-checks">
       {items.map((item) => (
         <li className="flex items-start gap-2 text-sm" key={item.title}>
-          <CheckMark className="mt-0.5 size-4 shrink-0 text-primary" />
+          <CheckMark className={`mt-0.5 size-4 shrink-0 ${ACCENT_TEXT}`} />
           <span className="min-w-0 text-pretty">
             <span className="font-medium text-foreground">{item.title}</span>
             {item.text ? <span className="text-muted-foreground"> — {item.text}</span> : null}
@@ -215,7 +216,7 @@ export function AmountStrip({
           <span className="text-muted-foreground">=</span>
           <div className="min-w-0">
             <span className="block text-[11px] text-muted-foreground">{total.label}</span>
-            <span className="block whitespace-nowrap font-semibold text-primary">{total.value}</span>
+            <span className={`block whitespace-nowrap font-semibold ${ACCENT_TEXT}`}>{total.value}</span>
           </div>
         </div>
       ) : null}

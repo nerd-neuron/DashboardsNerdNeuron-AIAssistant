@@ -13,7 +13,11 @@
 
 /** A brand's colours for the assistant. Any CSS colour (hex, rgb(), oklch(), `var(--x)`); unset keeps the default. */
 export interface AssistantTheme {
-  /** Badges, progress, the new-message dot, a picked column, the SMS phone's frame. Default: the kit's `--primary`. */
+  /**
+   * Badges, progress, the new-message dot, a picked column, the SMS phone's frame; a card's eyebrow, ticks and total,
+   * the "Recommended" chip, a picked option, the upload arrow; the hero and offer bands, a link's icon tile, the retry
+   * circle. Default: the kit's `--primary`.
+   */
   accent?: string;
   /** Text and icons on the accent. Default: `--primary-foreground`. */
   accentForeground?: string;
@@ -21,11 +25,14 @@ export interface AssistantTheme {
   bubbleUser?: string;
   /** Text in the person's own bubble. Default: the accent's foreground. */
   bubbleUserForeground?: string;
-  /** Links in the assistant's answers. Default: the accent. */
+  /** Links in the assistant's answers and in a card's own words. Default: the accent. */
   link?: string;
   /** The light that runs around a message the person has not noticed, and the signing line's light. Default: `--brand`. */
   attention?: string;
-  /** A highlighted label on a picked column (earnings). Default: `--brand`. */
+  /**
+   * What stands out ON the accent: a picked column's label (earnings), the hero band's kicker, ticks and caption, a
+   * link's icon, the retry arrow. Default: `--brand`.
+   */
   highlight?: string;
   /** The composer's and text cards' focus ring. Default: `--ring`. */
   focus?: string;
