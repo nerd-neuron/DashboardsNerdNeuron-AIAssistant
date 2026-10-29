@@ -15,7 +15,13 @@ import { CHROME_REACH, ChromeBackdrop } from "./chrome-backdrop";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { useMessageAttention } from "../hooks/use-message-attention";
-import { type NewMessageCue, NewMessageBadge, useCuedMessageInView, useNewMessageCueClearing } from "./new-message-cue";
+import {
+  type NewMessageCue,
+  NewMessageBadge,
+  useArrivalCue,
+  useCuedMessageInView,
+  useNewMessageCueClearing,
+} from "./new-message-cue";
 import { AssistantTasksPanel } from "./tasks-panel";
 
 export interface AssistantPaneProps {
@@ -39,6 +45,14 @@ export interface AssistantPaneProps {
    * calls `onSeen` on the first interaction anywhere in the pane. The host owns what "seen" means and remembers it.
    */
   newMessageCue?: NewMessageCue;
+  /**
+   * Every new message of hers — her words or a card, as it is drawn — gets the same cue on its own: the light around
+   * its frame (and the pill while it is out of sight), until the person touches the pane. One at a time: a newer
+   * message takes the light, and from `newMessageCue`'s message too. Never history, the person's own words or a line
+   * from the system; a held message (`holdMessage`) gets it when it is shown. Only while the pane is `docked` — the host
+   * turns it on where something else is open beside her, so a message arriving while the person looks elsewhere is seen.
+   */
+  attentionOnNewMessages?: boolean;
   /**
    * Keep a message the assistant has just written out of the conversation for now — not drawn, so not answerable —
    * while this returns true for it. The host calls it on every render and releases the message by returning false
@@ -129,6 +143,7 @@ export function AssistantPane({
   replace,
   tasks = true,
   newMessageCue,
+  attentionOnNewMessages = false,
   holdMessage,
   holdStreaming = false,
   sendBlockedReason = null,
@@ -142,15 +157,16 @@ export function AssistantPane({
   const chrome = useChromeHeights(replaced);
   // A message the person has not noticed: the pill, the ring on its bubble, and any touch of the pane clears them.
   const root = useRef<HTMLDivElement>(null);
-  useNewMessageCueClearing(root, newMessageCue);
-  const cued = newMessageCue?.messageId ?? null;
+  const { cue, onArrival } = useArrivalCue(newMessageCue, attentionOnNewMessages && !stage && !replaced);
+  useNewMessageCueClearing(root, cue);
+  const cued = cue?.messageId ?? null;
   const cueInView = useCuedMessageInView(root, cued);
   // And a light running around its frame once it is drawn, so the eye goes to her, not the page.
   useMessageAttention(root, cued);
   const showCue = () => {
     const node = root.current?.querySelector<HTMLElement>("[data-ada-new]");
     node?.scrollIntoView({ block: "center", behavior: "smooth" });
-    if (cued) newMessageCue?.onSeen(cued);
+    if (cued) cue?.onSeen(cued);
   };
   return (
     <div className="contents" ref={root}>
@@ -176,7 +192,13 @@ export function AssistantPane({
         </div>
       ) : null}
       <div className={cn("absolute inset-0 flex min-h-0 flex-col", replaced && "hidden")}>
-        <MessageList centered={stage} highlight={cued} holdMessage={holdMessage} holdStreaming={holdStreaming} />
+        <MessageList
+          centered={stage}
+          highlight={cued}
+          holdMessage={holdMessage}
+          holdStreaming={holdStreaming}
+          onArrival={onArrival}
+        />
       </div>
       <div className="absolute inset-x-0 top-0 z-20" data-slot="assistant-head" ref={chrome.head}>
         <ChromeBackdrop side="top" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { BellDotIcon } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * A message the person has not yet noticed. The host names it (`messageId`, the message's `render_key ?? id`) and is
@@ -18,6 +18,55 @@ export interface NewMessageCue {
    * when the message lands is not "noticing" it. Default 700.
    */
   minVisibleMs?: number;
+}
+
+/**
+ * The cue the pane draws: the host's (`newMessageCue`), or — while `enabled` — her newest message as it arrives
+ * (`onArrival`, from the list). One at a time: whichever came last wins, so a message arriving after the host's cue
+ * takes the light from it; noticing that one counts as noticing the host's too, or the host's would light again.
+ * Turned off, what it had is dropped: a message that arrived meanwhile is never lit later.
+ */
+export function useArrivalCue(
+  host: NewMessageCue | undefined,
+  enabled: boolean,
+): { cue: NewMessageCue | undefined; onArrival: (key: string) => void } {
+  const [arrived, setArrived] = useState<{ key: string; at: number } | null>(null);
+  const order = useRef(0);
+  const hostId = host?.messageId ?? null;
+  const hostAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
+  if (hostId !== hostAt.current.id) {
+    order.current += 1;
+    hostAt.current = { id: hostId, at: order.current };
+  }
+  const on = useRef(enabled);
+  on.current = enabled;
+  useEffect(() => {
+    if (!enabled) setArrived(null);
+  }, [enabled]);
+  const onArrival = useCallback((key: string) => {
+    if (!on.current) return;
+    order.current += 1;
+    setArrived({ key, at: order.current });
+  }, []);
+  const hostSeen = useRef(host?.onSeen);
+  hostSeen.current = host?.onSeen;
+  const own = arrived && (!hostId || arrived.at > hostAt.current.at) ? arrived.key : null;
+  const minVisibleMs = host?.minVisibleMs;
+  const ownCue = useMemo<NewMessageCue | undefined>(
+    () =>
+      own
+        ? {
+            messageId: own,
+            minVisibleMs,
+            onSeen: () => {
+              setArrived(null);
+              if (hostId) hostSeen.current?.(hostId);
+            },
+          }
+        : undefined,
+    [own, hostId, minVisibleMs],
+  );
+  return { cue: ownCue ?? host, onArrival };
 }
 
 const EVENTS = ["pointermove", "pointerdown", "focusin", "wheel", "touchstart", "keydown", "click"] as const;

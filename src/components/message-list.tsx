@@ -139,6 +139,50 @@ function useEntrances(messages: AssistantMessage[], ready: boolean, streaming: s
   return entering.current;
 }
 
+/**
+ * Whether a message is hers for the person to notice when it arrives: her words or a card she sends — never the
+ * person's own, a line from the system ("LinkedIn connected"), or a row that draws nothing.
+ */
+export function isAssistantArrival(message: AssistantMessage): boolean {
+  if (message.role === "user" || isSystemLine(message) || drawsNothing(message)) return false;
+  return message.role === "assistant" || message.role === "tool";
+}
+
+/**
+ * Her newest message that arrived while the conversation was open — the key it is drawn under — or null. History never
+ * counts: what was there when the conversation opened, what "Earlier messages" adds above, and a whole read of the
+ * conversation (`loads`). Unlike an entrance, the answer that was streamed counts: it is a new message all the same.
+ * Pass the messages as drawn — a held message (`holdMessage`) arrives when it is shown.
+ */
+export function useLatestArrival(messages: AssistantMessage[], ready: boolean, loads: number): string | null {
+  const known = useRef<Set<string> | null>(null);
+  const lastLoads = useRef(loads);
+  const latest = useRef<string | null>(null);
+  if (ready && known.current === null) known.current = new Set(messages.map(keyOf));
+  if (known.current && loads !== lastLoads.current) {
+    lastLoads.current = loads;
+    for (const message of messages) known.current.add(keyOf(message));
+  }
+  const seen = known.current;
+  if (seen) {
+    // "Earlier messages" come above everything known; a held message let go comes between known ones and is news.
+    const firstKnown = messages.findIndex((message) => seen.has(keyOf(message)));
+    // The light stays on the newest: a message let go late, above one already lit, does not take it back.
+    let lit = latest.current ? messages.findIndex((message) => keyOf(message) === latest.current) : -1;
+    messages.forEach((message, index) => {
+      const key = keyOf(message);
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (firstKnown >= 0 && index < firstKnown) return; // older history, loaded above
+      if (isAssistantArrival(message) && index > lit) {
+        latest.current = key;
+        lit = index;
+      }
+    });
+  }
+  return latest.current;
+}
+
 /** Whole seconds since `since` (ms), ticking — "how long has she been at it". */
 function useElapsed(since: number | null): number {
   const [now, setNow] = useState(() => Date.now());
@@ -290,9 +334,12 @@ export function MessageList({
   highlight = null,
   holdMessage,
   holdStreaming = false,
+  onArrival,
 }: {
   centered?: boolean;
   highlight?: string | null;
+  /** Called with the key of each new message of hers as it is drawn (`useLatestArrival`) — never for history. */
+  onArrival?: (key: string) => void;
   /** The host's hold (`AssistantPane`'s `holdMessage`): true keeps a message just made out of the list for now. */
   holdMessage?: (message: AssistantMessage) => boolean;
   /** The host's hold on an answer being written (`AssistantPane`'s `holdStreaming`): only "Thinking…" is drawn. */
@@ -319,6 +366,12 @@ export function MessageList({
   const unanswered =
     ready && !busy && !assistant.streaming && !assistant.answerHeld && held.size === 0 ? unansweredIndex(messages) : -1;
   const entering = useEntrances(messages, ready, streaming, assistant.loads);
+  const arrival = useLatestArrival(messages, ready, assistant.loads);
+  const arrived = useRef(onArrival);
+  arrived.current = onArrival;
+  useEffect(() => {
+    if (arrival) arrived.current?.(arrival);
+  }, [arrival]);
   const activity = streaming ? null : runningActivity(messages, assistant.config.describeTool);
   const finishedCalls = useMemo(
     () => new Set(messages.filter((m) => m.role === "tool" && m.tool_call_id).map((m) => m.tool_call_id as string)),
