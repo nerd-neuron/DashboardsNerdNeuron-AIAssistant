@@ -153,6 +153,11 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
   card, else its bubble — then rests as a soft glow that fades within a few seconds
   (`useMessageAttention`; transform and opacity only; a still ring under reduced motion). A message
   the host holds back (`holdMessage`) is lit when it is shown. Any touch of the pane clears both.
+- **Every new message of hers** (`attentionOnNewMessages`, docked only): the same cue on each message
+  she writes while the conversation is open — words or a card, pushed over the socket, a streamed
+  answer, a held message once shown — one at a time, a newer one taking the light (from the host's
+  cue too). Never history, the person's own words or a line from the system. Harness:
+  `ENTRY=arrival-entry.tsx node e2e/build.mjs && node e2e/arrival-shots.mjs`.
 
 The **Tasks pill** above the composer opens `AssistantTasksPanel`: "For you" (the person can tick
 their own) and "Ada is doing" (running, scheduled, waiting, done), with filter tiles. A
