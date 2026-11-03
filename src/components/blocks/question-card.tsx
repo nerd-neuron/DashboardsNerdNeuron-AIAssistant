@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatChoice, ChatChoices, ChatReply } from "@momentumworld/ui-react";
+import { ChatChoice, ChatChoices, ChatReply } from "@nerdneuron/ui-react";
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 

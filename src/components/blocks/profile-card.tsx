@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, Timeline, TimelineContent, TimelineDot, TimelineItem, TimelineTime, TimelineTitle } from "@momentumworld/ui-react";
+import { Avatar, Timeline, TimelineContent, TimelineDot, TimelineItem, TimelineTime, TimelineTitle } from "@nerdneuron/ui-react";
 
 import type { CardReply, ProfileBlock } from "../../types";
 import { CardReplies } from "./card-replies";

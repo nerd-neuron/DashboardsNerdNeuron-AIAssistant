@@ -1,7 +1,7 @@
 {
-  "name": "@momentumworld/assistant-react",
+  "name": "@nerdneuron/assistant-react",
   "version": "0.20.0",
-  "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard — plans, tasks, questions as options, approvals and event focus. Built on @momentumworld/ui-react.",
+  "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard — plans, tasks, questions as options, approvals and event focus. Built on @nerdneuron/ui-react.",
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
@@ -52,12 +52,12 @@
     "remark-gfm": "4.0.1"
   },
   "peerDependencies": {
-    "@momentumworld/ui-react": ">=0.19.1",
+    "@nerdneuron/ui-react": ">=0.19.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@momentumworld/ui-react": "0.19.1",
+    "@nerdneuron/ui-react": "0.19.3",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.2.13",
@@ -75,6 +75,6 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Momentumos/DashboardsCountryClub-AIAssistant.git"
+    "url": "git+https://github.com/nerd-neuron/DashboardsNerdNeuron-AIAssistant.git"
   }
 }

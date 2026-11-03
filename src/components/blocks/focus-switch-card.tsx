@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatReplies, ChatRepliesRow, ChatReply } from "@momentumworld/ui-react";
+import { ChatReplies, ChatRepliesRow, ChatReply } from "@nerdneuron/ui-react";
 import { ArrowLeftRightIcon } from "lucide-react";
 import { useState } from "react";
 

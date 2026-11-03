@@ -1,6 +1,6 @@
 "use client";
 
-import { Item, ItemActions, ItemContent, ItemMedia } from "@momentumworld/ui-react";
+import { Item, ItemActions, ItemContent, ItemMedia } from "@nerdneuron/ui-react";
 import {
   ArrowRightIcon,
   CalendarIcon,

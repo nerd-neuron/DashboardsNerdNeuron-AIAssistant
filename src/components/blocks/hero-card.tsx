@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@momentumworld/ui-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@nerdneuron/ui-react";
 
 import type { CardReply, HeroBlock } from "../../types";
 import { CardReplies } from "./card-replies";

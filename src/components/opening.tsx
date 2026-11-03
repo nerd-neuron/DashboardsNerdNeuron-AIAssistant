@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatMessage, ChatMessageBubble, ChatReplies, ChatRepliesRow, ChatReply, Markdown } from "@momentumworld/ui-react";
+import { ChatMessage, ChatMessageBubble, ChatReplies, ChatRepliesRow, ChatReply, Markdown } from "@nerdneuron/ui-react";
 
 import { useAssistant } from "../context";
 import type { AssistantOpening } from "../types";

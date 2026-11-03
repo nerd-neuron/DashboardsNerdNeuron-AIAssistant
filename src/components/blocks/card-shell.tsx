@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { Avatar } from "@momentumworld/ui-react";
+import { Avatar } from "@nerdneuron/ui-react";
 
 import { ExternalLinkIcon } from "lucide-react";
 

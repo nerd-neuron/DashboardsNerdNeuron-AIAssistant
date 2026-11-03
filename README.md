@@ -1,4 +1,4 @@
-# @momentumworld/assistant-react
+# @nerdneuron/assistant-react
 
 The Country Club **assistant**: one continuous conversation per person, always open beside
 the page. It knows the person's plan, keeps their tasks and Ada's, asks with options instead
@@ -10,7 +10,7 @@ in the backend). The backend owns the rules; this library draws them.
 
 ## Assistant, not agent
 
-`@momentumworld/agent-react` is the chat widget other dashboards use: many conversations, a
+`@nerdneuron/agent-react` is the chat widget other dashboards use: many conversations, a
 list, sharing, mentions. This library is the other design, on the same backend core (the wiki,
 the plan, the tools):
 
@@ -26,16 +26,16 @@ the plan, the tools):
 ## Install
 
 ```bash
-pnpm add @momentumworld/assistant-react @momentumworld/ui-react
+pnpm add @nerdneuron/assistant-react @nerdneuron/ui-react
 ```
 
 The classes ship inside the built JavaScript, so point Tailwind at it next to the kit's:
 
 ```css
 @import "tailwindcss";
-@import "@momentumworld/ui-react/styles.css";
-@source "../node_modules/@momentumworld/ui-react/dist";
-@source "../node_modules/@momentumworld/assistant-react/dist";
+@import "@nerdneuron/ui-react/styles.css";
+@source "../node_modules/@nerdneuron/ui-react/dist";
+@source "../node_modules/@nerdneuron/assistant-react/dist";
 ```
 
 Any file that imports the library needs `"use client"`.
@@ -45,7 +45,7 @@ Any file that imports the library needs `"use client"`.
 ```tsx
 "use client";
 
-import { AssistantPane, AssistantProvider, useAssistant } from "@momentumworld/assistant-react";
+import { AssistantPane, AssistantProvider, useAssistant } from "@nerdneuron/assistant-react";
 
 const config = {
   clientId: process.env.NEXT_PUBLIC_AGENT_CLIENT_ID_ADA!,
@@ -143,7 +143,7 @@ the host's CSS, and all of it off under `prefers-reduced-motion`):
   instead of meeting a hard edge. The pane measures both and sets `--ada-head` / `--ada-foot`, which the
   conversation pads itself by, so its first and newest lines always rest clear — and stays at its
   end when the pane itself gets shorter (a host's top bar arriving, a phone's keyboard opening). Needs
-  `@momentumworld/ui-react` 0.19.1+, whose composer starts at one line even when it mounts in a
+  `@nerdneuron/ui-react` 0.19.1+, whose composer starts at one line even when it mounts in a
   pane that is still opening.
 - **The view stays glued to the bottom** while the person is there (opening there instantly, no
   chasing scroll), stays put once they scroll up, and offers **Latest** when something new arrives.
@@ -195,7 +195,7 @@ used before — so a host that sets nothing looks exactly as it always did.
 | `--assistant-thinking` | the bright band of the "thinking…" shimmer | `--foreground` |
 
 Set them on `:root` (light and dark values under your own selectors) — the Tasks panel opens outside the pane, so
-`:root` is the place for a whole-page brand. `@momentumworld/assistant-react/theme` is React-free and safe in server
+`:root` is the place for a whole-page brand. `@nerdneuron/assistant-react/theme` is React-free and safe in server
 code: `assistantThemeCss(selector, theme)` writes the rule, `assistantThemeVariables(theme)` gives the map. For one
 pane alone, pass `<AssistantPane theme={…} />`. Not themable on purpose: the thinking orb (greyscale ink on a canvas),
 the recording red and the copied tick's green (signals, not brand); neutral surfaces follow the kit's tokens.

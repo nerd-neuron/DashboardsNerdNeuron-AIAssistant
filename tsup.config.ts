@@ -9,7 +9,7 @@ export default defineConfig({
   // `theme` is its own entry (and the `./theme` export): plain data and string functions with no React, so a host's
   // server code (a Next root layout writing the brand's CSS) can import it without pulling the client bundle in.
   entry: { index: "src/index.ts", theme: "src/theme.ts" },
-  external: ["react", "react-dom", "@momentumworld/ui-react"],
+  external: ["react", "react-dom", "@nerdneuron/ui-react"],
   format: ["esm"],
   jsx: "automatic",
   sourcemap: true,

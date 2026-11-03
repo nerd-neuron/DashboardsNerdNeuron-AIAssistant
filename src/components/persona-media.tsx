@@ -1,6 +1,6 @@
 "use client";
 
-import { ThinkingOrb } from "@momentumworld/ui-react";
+import { ThinkingOrb } from "@nerdneuron/ui-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { AssistantPersona } from "../types";

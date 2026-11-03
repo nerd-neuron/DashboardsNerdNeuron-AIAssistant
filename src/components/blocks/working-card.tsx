@@ -1,6 +1,6 @@
 "use client";
 
-import { ThinkingOrb } from "@momentumworld/ui-react";
+import { ThinkingOrb } from "@nerdneuron/ui-react";
 import { CircleCheckIcon, RotateCcwIcon } from "lucide-react";
 
 import type { CardReply, WorkingBlock } from "../../types";

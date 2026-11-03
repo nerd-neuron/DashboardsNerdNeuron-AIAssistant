@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatReply } from "@momentumworld/ui-react";
+import { ChatReply } from "@nerdneuron/ui-react";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 
 import { useFieldDictation } from "../../hooks/use-field-dictation";

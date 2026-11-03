@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@momentumworld/ui-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@nerdneuron/ui-react";
 import { CheckIcon, CircleIcon, DownloadIcon, FileTextIcon, LoaderIcon } from "lucide-react";
 
 import type { ChecklistBlock, DocumentBlock, TableBlock } from "../../types";

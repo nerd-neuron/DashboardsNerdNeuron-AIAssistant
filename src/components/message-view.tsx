@@ -3,7 +3,7 @@
 import type React from "react";
 import { Fragment, useId, useState } from "react";
 
-import { ChatMessage, ChatMessageBubble, Markdown } from "@momentumworld/ui-react";
+import { ChatMessage, ChatMessageBubble, Markdown } from "@nerdneuron/ui-react";
 import { CaptureChip } from "./capture-chip";
 import { SparklesIcon } from "lucide-react";
 

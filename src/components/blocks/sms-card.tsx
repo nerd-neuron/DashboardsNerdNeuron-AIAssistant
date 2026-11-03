@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatMessageBubble } from "@momentumworld/ui-react";
+import { ChatMessageBubble } from "@nerdneuron/ui-react";
 import { MessageCircleIcon } from "lucide-react";
 
 import type { CardReply, SmsBlock } from "../../types";

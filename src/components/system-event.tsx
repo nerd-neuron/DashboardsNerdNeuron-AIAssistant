@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, cn } from "@momentumworld/ui-react";
+import { Badge, cn } from "@nerdneuron/ui-react";
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 
 import { messageClock } from "../message-time";

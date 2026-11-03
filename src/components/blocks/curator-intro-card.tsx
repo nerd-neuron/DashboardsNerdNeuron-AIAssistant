@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@momentumworld/ui-react";
+import { Badge } from "@nerdneuron/ui-react";
 import { ArrowRight, Check, MessageSquare, PenLine, Users } from "lucide-react";
 import type { CardReply, CuratorIntroBlock } from "../../types";
 import { ACCENT_BG, ON_ACCENT } from "./accent-classes";

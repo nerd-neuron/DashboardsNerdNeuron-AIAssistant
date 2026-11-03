@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatStage, cn } from "@momentumworld/ui-react";
+import { ChatStage, cn } from "@nerdneuron/ui-react";
 import { XIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 

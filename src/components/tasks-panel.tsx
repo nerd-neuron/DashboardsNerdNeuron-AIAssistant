@@ -9,7 +9,7 @@ import {
   SheetPanel,
   SheetPopup,
   SheetTitle,
-} from "@momentumworld/ui-react";
+} from "@nerdneuron/ui-react";
 import { useState } from "react";
 
 import { useAssistant } from "../context";

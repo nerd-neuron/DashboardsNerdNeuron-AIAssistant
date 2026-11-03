@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatMessage, ChatMessageBubble, ChatMessages, Markdown, ThinkingOrb, cn } from "@momentumworld/ui-react";
+import { ChatMessage, ChatMessageBubble, ChatMessages, Markdown, ThinkingOrb, cn } from "@nerdneuron/ui-react";
 import { ArrowDownIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 

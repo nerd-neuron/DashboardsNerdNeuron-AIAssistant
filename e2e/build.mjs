@@ -30,8 +30,8 @@ const require = createRequire(resolve(dash, ".pnpm/@tailwindcss+postcss@4.3.3/no
 const postcss = require("postcss");
 const tw = require("@tailwindcss/postcss");
 const css = `@import "tailwindcss";
-@import "${resolve(root, "node_modules/@momentumworld/ui-react/src/styles.css")}";
-@source "${resolve(root, "node_modules/@momentumworld/ui-react/dist")}";
+@import "${resolve(root, "node_modules/@nerdneuron/ui-react/src/styles.css")}";
+@source "${resolve(root, "node_modules/@nerdneuron/ui-react/dist")}";
 @source "${resolve(root, "src")}";
 `;
 const result = await postcss([tw()]).process(css, { from: resolve(dash, "a.css") });

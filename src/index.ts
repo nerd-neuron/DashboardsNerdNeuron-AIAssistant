@@ -1,4 +1,4 @@
-// @momentumworld/assistant-react — the Country Club assistant.
+// @nerdneuron/assistant-react — the Country Club assistant.
 // One continuous conversation per person, always open beside the page.
 
 export { AssistantApi, AssistantApiError } from "./api/client";

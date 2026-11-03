@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ChatToolCard, ChatToolCardActions, ChatToolCardHeader } from "@momentumworld/ui-react";
+import { Button, ChatToolCard, ChatToolCardActions, ChatToolCardHeader } from "@nerdneuron/ui-react";
 import { ShieldCheckIcon } from "lucide-react";
 
 import type { PendingApproval } from "../../types";

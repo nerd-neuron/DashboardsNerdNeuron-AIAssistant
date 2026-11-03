@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Tooltip, TooltipPopup, TooltipTrigger } from "@momentumworld/ui-react";
+import { Button, Tooltip, TooltipPopup, TooltipTrigger } from "@nerdneuron/ui-react";
 import { MicIcon, SquareIcon } from "lucide-react";
 
 /**

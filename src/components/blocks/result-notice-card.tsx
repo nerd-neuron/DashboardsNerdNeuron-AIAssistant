@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatReplies, ChatReply } from "@momentumworld/ui-react";
+import { ChatReplies, ChatReply } from "@nerdneuron/ui-react";
 import { CircleCheckBigIcon } from "lucide-react";
 import { useState } from "react";
 

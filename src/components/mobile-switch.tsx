@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@momentumworld/ui-react";
+import { cn } from "@nerdneuron/ui-react";
 
 import { useAssistant } from "../context";
 

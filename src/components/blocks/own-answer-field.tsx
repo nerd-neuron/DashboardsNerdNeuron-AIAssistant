@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@momentumworld/ui-react";
+import { Input } from "@nerdneuron/ui-react";
 import { type ComponentProps, useRef } from "react";
 
 import { useFieldDictation } from "../../hooks/use-field-dictation";

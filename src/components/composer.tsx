@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ChatInput, cn } from "@momentumworld/ui-react";
+import { Button, ChatInput, cn } from "@nerdneuron/ui-react";
 import { PaperclipIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

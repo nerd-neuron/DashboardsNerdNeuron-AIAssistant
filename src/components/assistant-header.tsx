@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatPersona } from "@momentumworld/ui-react";
+import { ChatPersona } from "@nerdneuron/ui-react";
 
 import { useAssistant } from "../context";
 import { PersonaMedia } from "./persona-media";
