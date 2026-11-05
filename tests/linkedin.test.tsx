@@ -100,3 +100,19 @@ describe("the LinkedIn field", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("a website typed without a scheme", () => {
+  it("is sent: the browser's own url check never refuses acme.com", () => {
+    const onAnswer = vi.fn();
+    const website: QuestionsBlock = {
+      type: "questions",
+      request_id: "w",
+      questions: [{ id: "site", header: "Website", question: "Its website?", options: [], input: "url" }],
+    };
+    const { container } = render(<QuestionCard block={website} onAnswer={onAnswer} />);
+    expect((container.querySelector("form") as HTMLFormElement).noValidate).toBe(true);
+    fireEvent.change(screen.getByLabelText("Its website?"), { target: { value: "acme.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onAnswer).toHaveBeenCalledWith({ site: { selected: [], other: "acme.com" } }, "acme.com");
+  });
+});

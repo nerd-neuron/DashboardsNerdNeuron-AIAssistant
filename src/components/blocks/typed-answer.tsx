@@ -123,6 +123,9 @@ export function TypedAnswer({ question, value, onChange, alone, onSend, onPick, 
       <form
         className="flex items-center gap-2"
         data-ada-item=""
+        // Our own check (`typedReady`) decides when Send is ready: the browser's own would refuse "acme.com" in a url
+        // field ("Please enter a URL") while the placeholder asks for exactly that (2026-11-05).
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (alone && ready && !locked) onSend();
