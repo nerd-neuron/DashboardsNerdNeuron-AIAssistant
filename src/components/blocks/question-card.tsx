@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatChoice, ChatChoices, ChatReply } from "@nerdneuron/ui-react";
+import { Button, ChatChoice, ChatChoices, ChatReply } from "@nerdneuron/ui-react";
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -23,9 +23,11 @@ import {
   MAX_OWN_ANSWERS,
   type QuestionAnswer,
   type QuestionAnswers,
+  type QuestionInput,
   type QuestionOption,
   type QuestionsBlock,
 } from "../../types";
+import { linkedinHandle } from "../../linkedin";
 import { OwnAnswerField } from "./own-answer-field";
 import { SignatureAnswer } from "./signature-answer";
 import { TextAreaCard } from "./text-area-card";
@@ -92,6 +94,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const [problem, setProblem] = useState("");
   const [announce, setAnnounce] = useState("");
   const [sent, setSent] = useState(false);
+  const [skippedNow, setSkippedNow] = useState(false);
   const single = block.questions.length === 1 && !block.questions[0].multi_select;
   // A one-choice card that arrives with an option already ticked (the assistant's suggestion) still answers on the tap
   // of another option, but keeping the suggestion needs a Continue: re-tapping the ticked option was the only way and
@@ -120,7 +123,8 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
     return Object.fromEntries(
       block.questions.map((question) => {
         const list = question.multi_select && !question.input && question.options.length > 0 ? (entries.owns[question.id] ?? []) : [];
-        const single = entries.others[question.id];
+        const typed = entries.others[question.id];
+        const single = typed && question.input === "linkedin" ? typedValue("linkedin", typed) : typed;
         return [
           question.id,
           {
@@ -195,6 +199,10 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   );
 
   const several = block.questions.length > 1;
+  // "Skip" on a card of one question: answers it with the label, whatever was picked or typed.
+  const skipLabel = several ? null : skipOf(block.questions[0]);
+  const skipped = Boolean(skipLabel && (skippedNow || answered?.[block.questions[0].id]?.selected?.includes(skipLabel as string)));
+  const showContinue = !single || preTicked;
 
   return (
     <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot="assistant-questions" ref={card}>
@@ -243,14 +251,19 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     submit(
                       text
                         ? { [question.id]: { selected: [], other: text } }
-                        : { [question.id]: { selected: [question.text_area?.skip_label || "Skipped"] } },
+                        : { [question.id]: { selected: [question.text_area?.skip_label || question.skip_label || "Skipped"] } },
                       true,
                     )
                   }
                   onSkip={(label) => submit({ [question.id]: { selected: [label] } })}
                   question={question}
                   skipped={Boolean(chosen) && !chosen?.other}
-                  spec={question.text_area}
+                  // The question's own `skip_label` becomes the field's quiet link when the field names none of its own.
+                  spec={
+                    question.text_area.skip_label || !question.skip_label?.trim()
+                      ? question.text_area
+                      : { ...question.text_area, skip_label: question.skip_label.trim() }
+                  }
                   value={others[question.id] ?? ""}
                 />
               </div>
@@ -275,7 +288,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
                     setOthers({ ...others, [question.id]: "" });
                     toggle(question, label);
                   }}
-                  onSend={() => submit({ [question.id]: { selected: [], other: (others[question.id] ?? "").trim() } }, true)}
+                  onSend={() => submit({ [question.id]: { selected: [], other: typedValue(input, others[question.id] ?? "") } }, true)}
                   picked={selected}
                   question={{ ...question, input }}
                   value={others[question.id] ?? ""}
@@ -431,20 +444,42 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
       <span aria-live="polite" className="sr-only" role="status">
         {announce}
       </span>
-      {!answered && !sent && (!single || preTicked) ? (
-        <div className="flex justify-end">
-          <ChatReply
-            disabled={!ready || disabled}
-            onClick={() => {
-              // A one-choice card holds one answer: their own words, typed and not yet entered, replace the tick.
-              const own = single ? pending.others[block.questions[0].id] : "";
-              submit(own ? { [block.questions[0].id]: { selected: [], other: own } } : collect(undefined, pending));
-            }}
-            variant="primary"
-          >
-            Continue
-          </ChatReply>
+      {!answered && !sent && (showContinue || skipLabel) ? (
+        <div className="flex flex-wrap items-center justify-end gap-2" data-slot="assistant-question-actions">
+          {skipLabel ? (
+            <Button
+              className="h-10 rounded-full px-4 text-muted-foreground hover:text-foreground sm:h-10"
+              data-slot="assistant-question-skip"
+              disabled={disabled}
+              onClick={() => {
+                if (sent || disabled) return;
+                setSkippedNow(true);
+                submit({ [block.questions[0].id]: { selected: [skipLabel] } });
+              }}
+              type="button"
+              variant="ghost"
+            >
+              {skipLabel}
+            </Button>
+          ) : null}
+          {showContinue ? (
+            <ChatReply
+              disabled={!ready || disabled}
+              onClick={() => {
+                // A one-choice card holds one answer: their own words, typed and not yet entered, replace the tick.
+                const own = single ? pending.others[block.questions[0].id] : "";
+                submit(own ? { [block.questions[0].id]: { selected: [], other: own } } : collect(undefined, pending));
+              }}
+              variant="primary"
+            >
+              Continue
+            </ChatReply>
+          ) : null}
         </div>
+      ) : skipped ? (
+        <p className="text-right text-muted-foreground text-xs" data-slot="assistant-question-skipped">
+          Skipped
+        </p>
       ) : null}
     </div>
   );
@@ -516,6 +551,25 @@ function OptionRow({
       </span>
     </button>
   );
+}
+
+/**
+ * A question's own way out on a card of one question — or none: a `text_area` field draws it as its own quiet link, a
+ * signing line with a "later" has that, and an option already named the same is that option.
+ */
+function skipOf(question: AssistantQuestion): string | null {
+  const label = typeof question.skip_label === "string" ? question.skip_label.trim() : "";
+  if (!label) return null;
+  if (question.input === "text_area" && question.text_area) return null;
+  if (question.input === "signature" && question.signature?.later_label) return null;
+  if (question.options.some((option) => option.label.trim().toLowerCase() === label.toLowerCase())) return null;
+  return label;
+}
+
+/** A typed answer as sent: trimmed — and a LinkedIn link always as its handle. */
+function typedValue(input: QuestionInput, value: string): string {
+  if (input === "linkedin") return linkedinHandle(value).handle ?? value.trim();
+  return value.trim();
 }
 
 /** A real keyboard and pointer, not a touch screen whose keyboard opens over the conversation. */

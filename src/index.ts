@@ -23,6 +23,16 @@ export { WorkLine, remainingLabel, secondsLeft, useNow } from "./components/work
 export { TextAreaCard, type TextAreaCardProps } from "./components/blocks/text-area-card";
 export { textAreaReady, textAreaSettings, type TextAreaSettings } from "./text-area";
 export { answerText, QuestionCard } from "./components/blocks/question-card";
+export { ProgressHeader, type ProgressHeaderProps } from "./components/blocks/progress-header";
+export { currentProgress, progressBlockOf, progressState, progressWords, type ProgressState } from "./progress";
+export {
+  isLinkedinCompany,
+  LINKEDIN_HANDLE_MAX,
+  LINKEDIN_HANDLE_MIN,
+  type LinkedinHandle,
+  linkedinHandle,
+  linkedinHandleReady,
+} from "./linkedin";
 export { ChecklistResult, DocumentResult, TableResult } from "./components/blocks/result-blocks";
 export { AssistantHeader } from "./components/assistant-header";
 export { AssistantPane, type AssistantPaneProps } from "./components/assistant-pane";

@@ -37,5 +37,9 @@ export const ON_ACCENT_60 = "text-[color-mix(in_oklab,var(--assistant-accent-for
 export const ON_ACCENT_BG_10 = "bg-[color-mix(in_oklab,var(--assistant-accent-foreground,var(--primary-foreground))_10%,transparent)]";
 /** The highlight ON the accent: the hero's kicker and ticks, a link tile's icon. Was `text-brand`. */
 export const HIGHLIGHT_TEXT = "text-[var(--assistant-highlight,var(--brand))]";
+/** The brand's light (the gold): the step the person is on, in the setup's progress bar. */
+export const ATTENTION_BG = "bg-[var(--assistant-attention,var(--brand,#c9a227))]";
+/** The same light lifted on a dark page, where the kit's dark `--brand` (a deep bronze) all but disappears in a 3px line. */
+export const ATTENTION_BG_DARK_LIFT = "dark:bg-[color-mix(in_oklab,var(--assistant-attention,var(--brand,#c9a227))_68%,white)]";
 /** A link in a card's own words. Was `text-primary`. */
 export const LINK_TEXT = "text-[var(--assistant-link,var(--assistant-accent,var(--primary)))]";

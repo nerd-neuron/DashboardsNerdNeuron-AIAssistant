@@ -27,7 +27,10 @@ export interface AssistantTheme {
   bubbleUserForeground?: string;
   /** Links in the assistant's answers and in a card's own words. Default: the accent. */
   link?: string;
-  /** The light that runs around a message the person has not noticed, and the signing line's light. Default: `--brand`. */
+  /**
+   * The light that runs around a message the person has not noticed, the signing line's light, and the current step of
+   * the setup's progress bar. Default: `--brand`.
+   */
   attention?: string;
   /**
    * What stands out ON the accent: a picked column's label (earnings), the hero band's kicker, ticks and caption, a

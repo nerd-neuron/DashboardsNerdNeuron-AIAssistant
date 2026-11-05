@@ -2,14 +2,16 @@
 
 import { ChatMessage, ChatMessageBubble, ChatMessages, Markdown, ThinkingOrb, cn } from "@nerdneuron/ui-react";
 import { ArrowDownIcon } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useAssistant } from "../context";
 import { useSendFlight } from "../hooks/use-send-flight";
 import { useSmoothText, useStickToBottom } from "../motion";
+import { currentProgress } from "../progress";
 import { isSystemEvent, isSystemLine, unansweredIndex } from "../state/messages";
-import type { AssistantMessage } from "../types";
+import type { AssistantMessage, ProgressBlock } from "../types";
 import { AnimatedMarkdown } from "./animated-markdown";
+import { ProgressHeader } from "./blocks/progress-header";
 import { AssistantOpeningView } from "./opening";
 import { CHROME_REACH } from "./chrome-backdrop";
 import { MessageView, humanToolName } from "./message-view";
@@ -329,6 +331,74 @@ export function useHeld(messages: AssistantMessage[], holdMessage?: (message: As
   return held;
 }
 
+/** A length custom property of the pane (`--ada-head`), in pixels, or the fallback while it is unmeasured. */
+function cssPixels(element: Element, name: string, fallback: number): number {
+  const value = Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * Whether the newest message's own progress header is on screen — clear of the floating portrait above and the composer
+ * below. While it is, the pinned copy steps aside: two bars saying the same thing, one over the other, read as a
+ * mistake. Where there is no IntersectionObserver (or no header to watch), it is never "in view", so the pin shows.
+ */
+function useProgressInView(
+  scroller: RefObject<HTMLElement | null>,
+  content: RefObject<HTMLDivElement | null>,
+  rowKey: string | null,
+): boolean {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const root = scroller.current;
+    const row = rowKey
+      ? [...(content.current?.querySelectorAll<HTMLElement>("[data-row-key]") ?? [])].find((node) => node.dataset.rowKey === rowKey)
+      : undefined;
+    const target = row?.querySelector('[data-slot="assistant-progress"]');
+    if (!root || !target || typeof IntersectionObserver === "undefined") {
+      setInView(false);
+      return;
+    }
+    // The conversation is whole only below the portrait plus its fade, and above the composer.
+    const head = cssPixels(root, "--ada-head", 128) + 32;
+    const foot = cssPixels(root, "--ada-foot", 112);
+    const observer = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting) && (entry?.intersectionRatio ?? 0) > 0.98), {
+      root,
+      rootMargin: `-${Math.round(head)}px 0px -${Math.round(foot)}px 0px`,
+      threshold: [0, 0.99, 1],
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [scroller, content, rowKey]);
+  return inView;
+}
+
+/**
+ * The setup's progress, pinned at the top of the conversation just under the portrait: one quiet line and the bar, on
+ * the pane's own colour so the conversation scrolls under it. Out of the way (and out of the accessibility tree) while
+ * the newest message's own header is in view.
+ */
+function PinnedProgress({ block, centered, hidden }: { block: ProgressBlock; centered: boolean; hidden: boolean }) {
+  return (
+    <div
+      aria-hidden={hidden || undefined}
+      className={cn(
+        "pointer-events-none absolute inset-x-0 z-[21] transition-opacity duration-200 motion-reduce:transition-none",
+        hidden ? "opacity-0" : "opacity-100",
+      )}
+      data-hidden={hidden ? "" : undefined}
+      data-slot="assistant-progress-pin"
+      style={{ top: "var(--ada-head, 8rem)" }}
+    >
+      <div className="bg-page-bg">
+        <div className={cn("pt-1.5 pb-1.5", centered ? "mx-auto w-full max-w-[42rem] px-4 sm:px-6" : "px-4")}>
+          <ProgressHeader block={block} compact />
+        </div>
+      </div>
+      <div aria-hidden className="h-4 bg-linear-to-b from-page-bg to-transparent" />
+    </div>
+  );
+}
+
 export function MessageList({
   centered = false,
   highlight = null,
@@ -396,6 +466,9 @@ export function MessageList({
     scroller.current = node?.parentElement ?? null;
   }, []);
   const { behind, toBottom } = useStickToBottom(scroller, content);
+  // The setup's step, pinned while her newest message carries one.
+  const pinned = useMemo(() => currentProgress(messages), [messages]);
+  const progressInView = useProgressInView(scroller, content, pinned ? keyOf(pinned.message) : null);
 
   // Open at the bottom, at once — never a scroll through the whole history.
   const opened = useRef(false);
@@ -489,6 +562,7 @@ export function MessageList({
           ) : null}
         </div>
       </ChatMessages>
+      {pinned ? <PinnedProgress block={pinned.block} centered={centered} hidden={progressInView} /> : null}
       {behind ? (
         <button
           // Just above the floating composer, not behind it.

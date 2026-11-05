@@ -11,6 +11,7 @@ import { useAssistant } from "../context";
 import { messageClock, messageFull, replyDuration } from "../message-time";
 import { AnimatedMarkdown } from "./animated-markdown";
 import { CopyButton } from "./copy-button";
+import { progressBlockOf } from "../progress";
 import { isSystemEvent, isSystemLine } from "../state/messages";
 import type {
   AssistantMessage,
@@ -48,6 +49,7 @@ import { SmsCard } from "./blocks/sms-card";
 import { WorkingCard } from "./blocks/working-card";
 import { UploadCard } from "./blocks/upload-card";
 import { ResultNoticeCard } from "./blocks/result-notice-card";
+import { ProgressHeader } from "./blocks/progress-header";
 import { QuestionCard } from "./blocks/question-card";
 import { ChecklistResult, DocumentResult, TableResult } from "./blocks/result-blocks";
 import { SystemEventBadge } from "./system-event";
@@ -178,6 +180,9 @@ export function MessageView({
         return <DocumentResult block={block as DocumentBlock} key={key} />;
       case "tasks":
         return <ChecklistResult block={block as ChecklistBlock} key={key} />;
+      case "progress":
+        // Drawn above the message's words (`progress` below), never in the cards after them — nor by the host.
+        return null;
       case "questions":
         return (
           <QuestionCard
@@ -233,6 +238,10 @@ export function MessageView({
       }
     }
   });
+
+  // Where the setup is: a slim header over her words (the first progress block, should one message carry two).
+  const progressBlock = progressBlockOf(message);
+  const progress = progressBlock ? <ProgressHeader block={progressBlock} past={settled} /> : null;
 
   if (message.role === "user") {
     return (
@@ -292,6 +301,7 @@ export function MessageView({
       <AssistantLine
         askedAt={askedAt}
         blocks={message.blocks?.length ? blocks : null}
+        progress={progress}
         finishedCalls={finishedCalls}
         message={message}
         reveal={reveal}
@@ -300,7 +310,12 @@ export function MessageView({
   }
 
   // A tool's result: only what it draws. Its raw text is the model's, not the person's.
-  return <>{blocks}</>;
+  return (
+    <>
+      {progress}
+      {blocks}
+    </>
+  );
 }
 
 /**
@@ -313,12 +328,15 @@ function AssistantLine({
   askedAt,
   finishedCalls,
   blocks,
+  progress = null,
   reveal = false,
 }: {
   message: AssistantMessage;
   askedAt?: string;
   finishedCalls?: Set<string>;
   blocks: React.ReactNode;
+  /** The setup's progress header, drawn above her words. */
+  progress?: React.ReactNode;
   /** The message just arrived: its words ease in. History never does. */
   reveal?: boolean;
 }) {
@@ -335,6 +353,7 @@ function AssistantLine({
   const took = replyDuration(askedAt, message.created_at);
   return (
     <>
+      {progress}
       {message.content ? (
         <ChatMessage from="assistant">
           {open && items.length ? <ToolActivityList id={listId} items={items} /> : null}

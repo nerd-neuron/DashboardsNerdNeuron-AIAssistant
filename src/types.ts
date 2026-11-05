@@ -70,7 +70,18 @@ export interface QuestionOption {
 }
 
 /** A question whose answer is typed, and what kind: it decides the keyboard, autofill and what is enough to send. */
-export type QuestionInput = "tel" | "code" | "zip" | "email" | "text" | "number" | "url" | "signature" | "text_area";
+export type QuestionInput =
+  | "tel"
+  | "code"
+  | "zip"
+  | "email"
+  | "text"
+  | "number"
+  | "url"
+  | "signature"
+  | "text_area"
+  /** A LinkedIn profile: the field carries a fixed `linkedin.com/in/` and keeps only the handle, whatever is pasted. */
+  | "linkedin";
 
 /**
  * What the signing line needs (`input: "signature"`): the name to match and the words above the field. The card
@@ -139,6 +150,12 @@ export interface AssistantQuestion {
   signature?: SignatureSpec;
   /** With `input: "text_area"`: the multi-line field's details. Without it that input is drawn as a plain typed field. */
   text_area?: TextAreaSpec;
+  /**
+   * The question may be left: a quiet button with this label ("Skip") beside Continue, which answers
+   * `{ selected: [skip_label] }` and says the label as the person's message. None when null or absent. A `text_area`
+   * question that has its own `text_area.skip_label` keeps that one. Drawn on a card of one question.
+   */
+  skip_label?: string | null;
 }
 
 export interface QuestionAnswer {
@@ -162,6 +179,29 @@ export interface QuestionsBlock {
   questions: AssistantQuestion[];
   answers?: QuestionAnswers | null;
   answered_at?: string | null;
+}
+
+/**
+ * Where the person is in a scripted setup, on every step's message: drawn above the message's words as a slim header
+ * ("Step 3 of 7 · Products", "Question 2 of 4" and a bar), and pinned at the top of the conversation while the newest
+ * message of hers carries one.
+ */
+export interface ProgressBlock {
+  type: "progress";
+  /** 1-based index of the current section; 0 when the flow has no sections. */
+  step: number;
+  /** How many sections; 0 when none. */
+  steps: number;
+  /** The current section's title ("Products"). */
+  title?: string;
+  /** Every section's title, in order (as many as `steps`). */
+  labels?: string[];
+  /** 1-based question within the section — or within the whole flow when `steps` is 0. */
+  question?: number;
+  /** How many questions in that section (or the whole flow). */
+  questions?: number;
+  /** Overall completion, 0–100. */
+  percent: number;
 }
 
 /** A per-turn checklist (`update_tasks`): the steps of the work in front of the person right now. */
@@ -197,6 +237,7 @@ export type AssistantBlock =
   | TableBlock
   | DocumentBlock
   | QuestionsBlock
+  | ProgressBlock
   | ChecklistBlock
   | FocusSwitchBlock
   | ResultNoticeBlock
