@@ -209,7 +209,7 @@ function LiveBubble({ streaming, activity }: { streaming: string; activity: stri
     <div data-ada-enter="assistant" data-ada-live="">
       <ChatMessage from="assistant">
         {text ? (
-          <ChatMessageBubble className="bg-card ring-1 ring-border" from="assistant">
+          <ChatMessageBubble from="assistant">
             <AnimatedMarkdown>{text}</AnimatedMarkdown>
           </ChatMessageBubble>
         ) : (

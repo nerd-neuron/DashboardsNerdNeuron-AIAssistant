@@ -14,6 +14,9 @@ import { VoiceButton } from "./voice-button";
 import { CaptureChip } from "./capture-chip";
 import { TasksPill } from "./tasks-pill";
 
+/** Round, quiet tool buttons beside the field — the kit's ChatComposer look. */
+const TOOL_BUTTON = "rounded-full text-muted-foreground before:rounded-full hover:bg-panel hover:text-foreground";
+
 /** How long the voice bar and caption stay drawn after dictation stops: one soft fade (see motion.tsx). */
 export const VOICE_EXIT_MS = 220;
 
@@ -166,6 +169,7 @@ export function Composer({
         endAdornment={
           canDictate ? (
             <VoiceButton
+              className={TOOL_BUTTON}
               listening={dictation.listening}
               onClick={() => {
                 if (dictation.listening) {
@@ -190,7 +194,7 @@ export function Composer({
               ))}
               {files.map((file) => (
                 <span
-                  className="inline-flex max-w-56 items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs"
+                  className="inline-flex max-w-56 items-center gap-1.5 rounded-full bg-panel py-1 pr-1.5 pl-2.5 text-[12.5px]"
                   key={`${file.name}-${file.size}`}
                 >
                   <span className="truncate">{file.name}</span>
@@ -228,6 +232,7 @@ export function Composer({
               />
               <Button
                 aria-label="Attach a file"
+                className={TOOL_BUTTON}
                 onClick={() => fileRef.current?.click()}
                 size="icon-sm"
                 type="button"
