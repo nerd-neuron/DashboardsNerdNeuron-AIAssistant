@@ -1,6 +1,6 @@
 {
   "name": "@nerdneuron/assistant-react",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "The Country Club assistant: one continuous conversation per person, always open beside the dashboard — plans, tasks, questions as options, approvals and event focus. Built on @nerdneuron/ui-react.",
   "type": "module",
   "sideEffects": false,
@@ -52,7 +52,7 @@
     "remark-gfm": "4.0.1"
   },
   "peerDependencies": {
-    "@nerdneuron/ui-react": ">=0.19.1",
+    "@nerdneuron/ui-react": ">=0.23.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

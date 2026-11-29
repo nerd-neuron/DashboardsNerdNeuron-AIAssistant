@@ -357,7 +357,7 @@ function AssistantLine({
       {message.content ? (
         <ChatMessage from="assistant">
           {open && items.length ? <ToolActivityList id={listId} items={items} /> : null}
-          <ChatMessageBubble className="min-w-0 max-w-full bg-card ring-1 ring-border" from="assistant">
+          <ChatMessageBubble className="min-w-0 max-w-full" from="assistant">
             {/* A table wider than the bubble scrolls inside it: on a phone its last column was cut to "Re / $1". */}
             <div className="min-w-0 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap" data-slot="assistant-markdown">
               {reveal ? <AnimatedMarkdown>{message.content}</AnimatedMarkdown> : <Markdown>{message.content}</Markdown>}
