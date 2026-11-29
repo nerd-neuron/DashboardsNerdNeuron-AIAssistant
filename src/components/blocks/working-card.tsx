@@ -40,7 +40,7 @@ export function WorkingCard({ block, onReply, settled, disabled }: WorkingCardPr
   const hints = (block.hints ?? []).filter((hint) => typeof hint === "string" && hint.trim()).slice(0, MAX_HINTS);
   return (
     <div
-      className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4"
+      className="flex w-full flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-soft"
       data-ada-card=""
       data-slot="assistant-working"
       data-state={retry ? "retry" : "working"}

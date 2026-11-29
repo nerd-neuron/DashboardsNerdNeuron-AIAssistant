@@ -205,7 +205,7 @@ export function QuestionCard({ block, onAnswer, disabled }: QuestionCardProps) {
   const showContinue = !single || preTicked;
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot="assistant-questions" ref={card}>
+    <div className="flex w-full flex-col gap-4 rounded-3xl border border-border bg-card p-4 shadow-soft" data-ada-card="" data-slot="assistant-questions" ref={card}>
       <div className={several ? "grid gap-5 sm:grid-cols-2" : "flex flex-col gap-4"} data-slot="assistant-questions-grid">
         {block.questions.map((question) => {
           const chosen = answered?.[question.id];
