@@ -41,7 +41,7 @@ export function FocusSwitchCard({ block, onOpen, onStay, settled, disabled }: Fo
   const done = settled || choice !== null;
   const detail = when(block);
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-slot="assistant-focus-switch">
+    <div className="flex w-full flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-soft" data-slot="assistant-focus-switch">
       <div className="flex items-start gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
           <ArrowLeftRightIcon aria-hidden className="size-4" />

@@ -25,7 +25,7 @@ export function ResultNoticeCard({ block, onLook, onLater, settled, disabled }: 
   const [choice, setChoice] = useState<"look" | "later" | null>(null);
   const done = settled || choice !== null;
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-slot="assistant-result-notice">
+    <div className="flex w-full flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-soft" data-slot="assistant-result-notice">
       <div className="flex items-start gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
           <CircleCheckBigIcon aria-hidden className="size-4" />

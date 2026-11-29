@@ -97,7 +97,7 @@ export function CardShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-ada-card="" data-slot={slot}>
+    <div className="flex w-full flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-soft" data-ada-card="" data-slot={slot}>
       {label || note ? (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           {label ? (
