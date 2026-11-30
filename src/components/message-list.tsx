@@ -15,6 +15,7 @@ import { ProgressHeader } from "./blocks/progress-header";
 import { AssistantOpeningView } from "./opening";
 import { CHROME_REACH } from "./chrome-backdrop";
 import { MessageView, humanToolName } from "./message-view";
+import { TranscriptSkeleton } from "./transcript-skeleton";
 
 type Enter = "user" | "assistant" | "card" | "quiet";
 
@@ -519,6 +520,7 @@ export function MessageList({
             </button>
           ) : null}
           {empty ? <AssistantOpeningView /> : null}
+          {!ready && !loadFailed && messages.length === 0 ? <TranscriptSkeleton /> : null}
           {messages.map((message, index) => {
             // A tool's result with nothing to draw, or a turn's silent step, takes no room: as an
             // empty row it still took the list's gap, and three searches left a hole under the reply.
