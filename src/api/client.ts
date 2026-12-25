@@ -115,7 +115,7 @@ export class AssistantApi {
   }
 
   /** A short-lived key to stream the microphone to live transcription; the provider's own key stays on the server. */
-  transcribeSession(): Promise<{ client_secret: string; model: string; max_seconds: number }> {
+  transcribeSession(): Promise<{ client_secret: string; model: string; max_seconds: number; url?: string }> {
     return this.request("/agent-mode/transcribe/session/", { method: "POST", body: {} });
   }
 

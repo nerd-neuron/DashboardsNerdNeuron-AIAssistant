@@ -48,11 +48,12 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 
 export type LiveDictationState = "idle" | "connecting" | "listening";
 
-type Session = { client_secret: string; model: string; max_seconds: number };
+/** `url` is the socket the key opens; a backend that names none means OpenAI's own. */
+type Session = { client_secret: string; model: string; max_seconds: number; url?: string };
 
 /**
- * Live dictation: the microphone streams to OpenAI's realtime transcription, and the words land in the field as they
- * are spoken. The browser holds a short-lived key minted by the backend, never the provider's own.
+ * Live dictation: the microphone streams to live transcription, and the words land in the field as they are spoken.
+ * The browser holds a short-lived key minted by the backend, never the provider's own.
  *
  * It listens until the person stops it. Silence never ends it. What can end it under them is handled instead of
  * ending it: when the microphone's track ends (a Google Meet call taking the device, a headset unplugged) the
@@ -206,7 +207,10 @@ export function useLiveDictation(api: AssistantApi | null, onText: (text: string
   const connect = useCallback(
     async (session: Session, mine: number) => {
       if (!api) throw new Error("Voice is not available right now.");
-      const ws = new WebSocket(REALTIME_URL, ["realtime", `openai-insecure-api-key.${session.client_secret}`]);
+      const ws = new WebSocket(session.url ?? REALTIME_URL, [
+        "realtime",
+        `openai-insecure-api-key.${session.client_secret}`,
+      ]);
       socket.current = ws;
       await new Promise<void>((resolve, reject) => {
         ws.onopen = () => resolve();
@@ -239,6 +243,10 @@ export function useLiveDictation(api: AssistantApi | null, onText: (text: string
         }
         if (event.type === "conversation.item.input_audio_transcription.delta" && event.delta) {
           partial.current += event.delta;
+          emit();
+        } else if (event.type === "conversation.item.input_audio_transcription.partial") {
+          // Everything heard so far, corrected as more is heard: it takes the place of the last one.
+          partial.current = event.transcript ?? "";
           emit();
         } else if (event.type === "conversation.item.input_audio_transcription.completed") {
           const text = (event.transcript ?? partial.current).trim();

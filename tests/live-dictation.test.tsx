@@ -13,7 +13,10 @@ class FakeSocket {
   onmessage: ((m: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor() {
+  constructor(
+    public url: string,
+    public protocols: string[],
+  ) {
     FakeSocket.last = this;
     queueMicrotask(() => {
       this.readyState = 1;
@@ -72,6 +75,31 @@ async function listening(texts: string[]) {
   expect(hook.result.current.state).toBe("listening");
   return hook;
 }
+
+describe("live dictation socket", () => {
+  it("opens the socket the backend names, with its key", async () => {
+    const url = "wss://api.example.com/ws/agent-mode/transcribe/";
+    vi.mocked((api as { transcribeSession: () => Promise<object> }).transcribeSession).mockResolvedValueOnce({
+      client_secret: "ticket",
+      model: "m",
+      max_seconds: 300,
+      url,
+    });
+    await listening([]);
+    expect(FakeSocket.last.url).toBe(url);
+    expect(FakeSocket.last.protocols).toEqual(["realtime", "openai-insecure-api-key.ticket"]);
+  });
+
+  it("puts a corrected partial in the place of the last one", async () => {
+    const texts: string[] = [];
+    await listening(texts);
+    const partial = (transcript: string) =>
+      act(() => FakeSocket.last.say({ type: "conversation.item.input_audio_transcription.partial", transcript }));
+    partial("how is the whether");
+    partial("How is the weather in");
+    expect(texts.at(-1)).toBe("How is the weather in");
+  });
+});
 
 describe("live dictation stop", () => {
   it("is idle in the same call: microphone released, nothing waited for", async () => {
